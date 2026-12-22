@@ -1,0 +1,3 @@
+Read this job description and tell me if I'm a good fit. Extract the company name, role, required skills, and deadline.
+
+{{ $json.jd_text }}

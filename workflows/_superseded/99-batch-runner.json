@@ -1,0 +1,285 @@
+{
+  "_comment": [
+    "PlacementPilot — 99-batch-runner.json",
+    "Reads 20 JDs from a Google Sheet, loops through the AI Agent, writes results back.",
+    "Used for the 20-JD × 5-version prompt benchmark.",
+    "",
+    "CREDENTIALS NEEDED:",
+    "  1. Google Sheets OAuth2 — for reading JDs and writing results",
+    "  2. Google Gemini API — for the AI Agent",
+    "",
+    "SETUP REQUIRED:",
+    "  1. Create a Google Sheet with columns: jd_id, jd_text (input), and result columns",
+    "  2. Replace YOUR_INPUT_SHEET_ID and YOUR_OUTPUT_SHEET_ID below",
+    "  3. If skipping Google OAuth, use the Manual Input alternative described in the workflows README"
+  ],
+  "name": "99-batch-runner",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "batch-trigger-001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        180,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_INPUT_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "JDs",
+          "mode": "list"
+        },
+        "options": {}
+      },
+      "id": "batch-read-001",
+      "name": "Read JDs from Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        400,
+        340
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "batch-loop-001",
+      "name": "Loop Over JDs",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        620,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a campus placement coordinator at a leading Indian product company.\n\nAnalyse the following job description. Return ONLY a valid JSON object.\n\nIMPORTANT RULES:\n1. Populate \"reasoning\" field with step-by-step analysis BEFORE scoring.\n2. If confidence < 0.6, set needs_human_review to true.\n\nJob Description:\n{{ $json.jd_text }}\n\nReturn JSON with: reasoning, company, role, eligible, fit_score, confidence, missing_skills, tailored_bullets, needs_human_review, deadline.",
+        "options": {
+          "systemMessage": "You are PlacementPilot Scout running in batch mode. Analyse each JD consistently and precisely."
+        }
+      },
+      "id": "batch-agent-001",
+      "name": "Scout Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        860,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite-preview",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "batch-gemini-001",
+      "name": "Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        700,
+        560
+      ],
+      "credentials": {
+        "googleGeminiApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gemini Free"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "placementpilot-session"
+      },
+      "id": "batch-memory-001",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        860,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"reasoning\": \"Analysis\",\n  \"company\": \"Acme\",\n  \"role\": \"SDE\",\n  \"eligible\": true,\n  \"fit_score\": 8.0,\n  \"confidence\": 0.85,\n  \"missing_skills\": [\n    \"Kubernetes\"\n  ],\n  \"tailored_bullets\": [\n    \"Bullet 1\",\n    \"Bullet 2\",\n    \"Bullet 3\"\n  ],\n  \"needs_human_review\": false,\n  \"apply_email\": \"careers@acme.example\",\n  \"deadline\": \"15 Oct 2026\"\n}"
+      },
+      "id": "batch-parser-001",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        1020,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_OUTPUT_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Results",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "jd_id": "={{ $json.jd_id }}",
+            "company": "={{ $json.output.company }}",
+            "role": "={{ $json.output.role }}",
+            "fit_score": "={{ $json.output.fit_score }}",
+            "confidence": "={{ $json.output.confidence }}",
+            "eligible": "={{ $json.output.eligible }}",
+            "missing_skills": "={{ $json.output.missing_skills.join(', ') }}",
+            "needs_human_review": "={{ $json.output.needs_human_review }}",
+            "deadline": "={{ $json.output.deadline }}",
+            "timestamp": "={{ $now.toISO() }}"
+          }
+        }
+      },
+      "id": "batch-write-001",
+      "name": "Write Results to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1100,
+        340
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read JDs from Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read JDs from Sheet": {
+      "main": [
+        [
+          {
+            "node": "Loop Over JDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over JDs": {
+      "main": [
+        [
+          {
+            "node": "Scout Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Scout Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Scout Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Scout Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scout Agent": {
+      "main": [
+        [
+          {
+            "node": "Write Results to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Results to Sheet": {
+      "main": [
+        [
+          {
+            "node": "Loop Over JDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "PlacementPilot"
+    }
+  ],
+  "triggerCount": 1,
+  "pinData": {}
+}

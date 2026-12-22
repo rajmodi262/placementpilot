@@ -1,0 +1,35 @@
+[SYNTHETIC JOB DESCRIPTION — invented for testing purposes only]
+
+Company: NexaCore Systems Pvt. Ltd.
+Position: Software Development Engineer (SDE-1)
+Location: Bengaluru, India
+Type: Full-time | Hybrid (3 days office)
+Batch: 2027 graduates
+
+About NexaCore:
+NexaCore Systems is a mid-size product company building enterprise SaaS solutions for supply chain management. Our platform serves 200+ enterprise clients across Southeast Asia.
+
+Role Description:
+Join our backend engineering team to build and maintain microservices powering our core logistics platform. You'll work closely with product managers and senior engineers on features used by thousands of warehouse operators daily.
+
+Requirements:
+- B.Tech/B.E. in Computer Science, IT, or related field (2027 batch)
+- CGPA: 7.0 or above
+- Strong proficiency in Java (Spring Boot preferred)
+- Solid understanding of REST API design and implementation
+- Experience with relational databases (MySQL or PostgreSQL)
+- Familiarity with Git, code reviews, and agile development
+- Good problem-solving skills (DSA fundamentals)
+
+Nice to Have:
+- Experience with Docker and container orchestration
+- Exposure to message queues (Kafka, RabbitMQ)
+- Basic understanding of cloud services (AWS or GCP)
+- Contributions to open-source projects
+
+Compensation: ₹14–20 LPA + ESOPs
+Benefits: Health insurance, learning stipend, flexible hours
+
+Application Deadline: 30 September 2026
+Apply by email: careers@nexacore.example
+

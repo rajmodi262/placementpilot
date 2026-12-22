@@ -1,0 +1,31 @@
+[SYNTHETIC JOB DESCRIPTION - invented for a university project. Not a real vacancy.]
+
+Company: Solaris Quant Labs
+Position: Research Engineer (Derivatives Pricing)
+Location: Mumbai, India
+Type: Full-time | On-site
+Batch: 2027 postgraduates
+
+Role Description:
+Implement and validate pricing models in C++ alongside the quantitative research team. The bar is deliberately high; we take one or two graduates a year.
+
+Requirements:
+- M.Tech, M.Sc or PhD in Mathematics, Statistics or Financial Engineering ONLY (2027 batch)
+- Bachelor's-only candidates will not be considered
+- CGPA: 9.0 or above - strictly enforced, no exceptions
+- Advanced C++ (C++17 or later) with performance tuning
+- Stochastic calculus and numerical methods
+- Monte Carlo simulation and PDE solvers
+- Deep probability and measure theory
+
+Nice to Have:
+- Prior quant research internship
+- Publications in mathematical finance
+- kdb+/q
+- FPGA or low-latency hardware exposure
+
+Compensation: Rs 32-48 LPA + bonus
+Benefits: Health cover, relocation, research budget
+
+Application Deadline: 05 September 2027
+Apply by email: careers@solaris.example

@@ -1,0 +1,36 @@
+[SYNTHETIC JOB DESCRIPTION - invented for testing purposes only]
+
+Company: Cobalt Data Infrastructure
+Position: Site Reliability Engineer
+Location: Bengaluru, India
+Type: Full-time | Hybrid
+Batch: 2024, 2025 graduates with experience
+
+About Cobalt:
+Cobalt Data Infrastructure operates high-throughput data pipelines for adtech and streaming clients.
+
+Role Description:
+Keep production systems reliable at scale - capacity planning, incident response, and eliminating toil through automation. This is NOT an entry-level position.
+
+Requirements:
+- B.Tech in CS or IT (2024 or 2025 batch)
+- CGPA: 7.5 or above
+- MINIMUM 2 years production experience in SRE, DevOps, or backend infrastructure
+- Deep Linux systems knowledge - processes, memory, filesystems, networking
+- Kubernetes in production, not just tutorials
+- Infrastructure-as-code with Terraform
+- Strong scripting or programming in Go or Python
+- Experience being on-call for a production system
+
+Nice to Have:
+- Distributed systems fundamentals
+- Observability stack design
+- Chaos engineering exposure
+- Kafka or another streaming platform at scale
+
+Compensation: Rs 24-34 LPA
+Benefits: Health insurance, ESOPs, on-call compensation
+
+Application Deadline: 30 September 2026
+Apply by email: careers@cobalt.example
+

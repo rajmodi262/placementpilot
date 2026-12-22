@@ -1,0 +1,35 @@
+[SYNTHETIC JOB DESCRIPTION - invented for testing purposes only]
+
+Company: Lumen & Co.
+Position: Product Designer (UI/UX)
+Location: Bengaluru, India
+Type: Full-time | Hybrid
+Batch: 2027 graduates
+
+About Lumen:
+Lumen & Co. is a 30-person product studio designing consumer fintech and health apps.
+
+Role Description:
+Own end-to-end design for feature areas - research, wireframes, high-fidelity screens, and handoff. A strong portfolio matters far more to us than your marks.
+
+Requirements:
+- Any degree, or a design diploma (2027 batch)
+- No CGPA cut-off - portfolio is the primary filter
+- Portfolio demonstrating at least three complete product design case studies
+- Proficiency in Figma including components and auto-layout
+- Understanding of interaction patterns and design systems
+- Ability to explain design decisions with reasoning, not taste
+
+Nice to Have:
+- User research and usability testing experience
+- Prototyping with Framer or Principle
+- Basic HTML/CSS to communicate with engineers
+- Motion design
+- Accessibility (WCAG) awareness
+
+Compensation: Rs 7-11 LPA
+Benefits: Design tooling budget, conference tickets
+
+Application Deadline: 15 October 2026
+Apply by email: careers@lumen.example
+

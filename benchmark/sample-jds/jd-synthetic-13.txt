@@ -1,0 +1,35 @@
+[SYNTHETIC JOB DESCRIPTION - invented for testing purposes only]
+
+Company: Ironvale Security
+Position: Cybersecurity Analyst (SOC Tier 1)
+Location: Noida, India
+Type: Full-time | On-site, rotational shifts
+Batch: 2027 graduates
+
+About Ironvale:
+Ironvale Security operates a 24x7 security operations centre serving banking and insurance clients.
+
+Role Description:
+Monitor security alerts, perform initial triage, and escalate confirmed incidents. This is a rotational shift role including nights - please only apply if that genuinely works for you.
+
+Requirements:
+- Any engineering degree or BCA/MCA (2027 batch)
+- CGPA: 6.5 or above
+- Networking fundamentals - TCP/IP, DNS, firewalls, VPN
+- Understanding of common attack types: phishing, malware, DDoS, SQL injection
+- Familiarity with Windows and Linux system administration basics
+- Willingness to work rotational shifts including nights and weekends
+- Clear written English for incident documentation
+
+Nice to Have:
+- SIEM exposure - Splunk, QRadar, or Sentinel
+- CompTIA Security+ or CEH certification
+- CTF participation
+- Scripting for log analysis (Python, PowerShell)
+
+Compensation: Rs 5-8 LPA + shift allowance
+Benefits: Shift meals, transport, certification sponsorship
+
+Application Deadline: 18 October 2026
+Apply by email: careers@ironvale.example
+

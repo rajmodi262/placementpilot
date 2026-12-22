@@ -1,0 +1,35 @@
+[SYNTHETIC JOB DESCRIPTION - invented for testing purposes only]
+
+Company: Trident Semiconductor Labs
+Position: Embedded Systems Engineer
+Location: Hyderabad, India
+Type: Full-time | On-site
+Batch: 2027 graduates
+
+About Trident:
+Trident Semiconductor Labs designs low-power microcontroller firmware for automotive and industrial IoT clients.
+
+Role Description:
+Develop and validate firmware for ARM Cortex-M based controllers used in automotive sensor modules. Work is safety-critical and follows MISRA C coding standards.
+
+Requirements:
+- B.Tech in ECE, EEE, or Instrumentation ONLY (2027 batch)
+- CGPA: 8.0 or above - strictly enforced, no exceptions
+- Strong C programming, including pointers and memory management
+- Understanding of microcontroller architecture and interrupts
+- Familiarity with serial protocols: UART, SPI, I2C
+- Ability to read datasheets and schematics
+- Comfortable with oscilloscopes and logic analysers
+
+Nice to Have:
+- RTOS experience (FreeRTOS, Zephyr)
+- MISRA C or automotive coding standards
+- CAN bus protocol
+- Assembly language exposure
+
+Compensation: Rs 10-14 LPA
+Benefits: Relocation support, on-site lab access
+
+Application Deadline: 05 September 2026
+Apply by email: careers@trident.example
+

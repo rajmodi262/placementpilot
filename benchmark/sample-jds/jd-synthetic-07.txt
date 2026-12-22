@@ -1,0 +1,35 @@
+[SYNTHETIC JOB DESCRIPTION - invented for testing purposes only]
+
+Company: Halcyon Interactive
+Position: Frontend Engineer (React)
+Location: Remote (India)
+Type: Full-time | Fully remote
+Batch: 2027 graduates
+
+About Halcyon:
+Halcyon Interactive builds white-label e-commerce storefronts for D2C brands. Fully distributed team of 45 across 8 cities.
+
+Role Description:
+Build and ship customer-facing storefront components in React and TypeScript. You will work directly with designers and be responsible for the performance budget of the pages you own.
+
+Requirements:
+- Any engineering degree (2027 batch)
+- CGPA: 6.0 or above
+- Solid JavaScript fundamentals - closures, promises, event loop
+- React including hooks and component composition
+- HTML/CSS with responsive layout (flexbox, grid)
+- Familiarity with Git branching workflows
+
+Nice to Have:
+- TypeScript
+- Next.js or another SSR framework
+- Testing with Jest or React Testing Library
+- Web performance profiling (Lighthouse, Core Web Vitals)
+- An accessible portfolio site or public GitHub
+
+Compensation: Rs 8-12 LPA
+Benefits: Remote stipend, annual offsite, flexible hours
+
+Application Deadline: 20 September 2026
+Apply by email: careers@halcyon.example
+

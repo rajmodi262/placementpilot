@@ -1,0 +1,342 @@
+{
+  "_comment": [
+    "PlacementPilot — 02-strategist.json",
+    "AI Agent with HTTP Request Tool ('resume_evidence') that POSTs to Flowise.",
+    "The agent decides AT RUNTIME to call Flowise before asserting any skill.",
+    "Then an IF node filters: fit_score >= 7 AND confidence >= 0.6.",
+    "",
+    "THIS IS THE BONUS-MARK WORKFLOW — n8n ORCHESTRATING another AI system.",
+    "",
+    "CREDENTIALS NEEDED (create in n8n UI before executing):",
+    "  1. Google Gemini API — name it 'Gemini Free', paste your API key",
+    "",
+    "SETUP REQUIRED:",
+    "  1. Replace FLOWISE_ENDPOINT_URL below with your actual Flowise prediction URL",
+    "     Format: http://flowise:3000/api/v1/prediction/<your-chatflow-id>",
+    "     (Use 'flowise' not 'localhost' because n8n is inside Docker)"
+  ],
+  "name": "02-strategist-agent",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "strat-trigger-001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        180,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "strat-jd-001",
+              "name": "jd_text",
+              "value": "InfoSpark Technologies — Software Development Engineer (SDE-1)\n\nLocation: Hyderabad, India\nBatch: 2027 graduates\n\nRequirements:\n- B.Tech CS/IT, 7.0+ CGPA\n- Java or Python, SQL, Git\n- Nice to have: Spring Boot, Docker, Kubernetes\n\nDeadline: 15 October 2026",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "strat-set-001",
+      "name": "Sample JD",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        400,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are PlacementPilot Strategist — an AI agent that verifies skill claims against the candidate's actual résumé before making any assertion.\n\nIMPORTANT RULES:\n1. Before claiming the candidate has ANY skill, you MUST call the resume_evidence tool to check.\n2. A skill counts as present ONLY if resume_evidence returns verbatim confirmation. Never infer.\n3. Populate the \"reasoning\" field BEFORE assigning fit_score.\n4. If confidence < 0.6, set needs_human_review to true.\n\nAnalyse this job description and produce a JSON assessment:\n\n{{ $json.jd_text }}\n\nReturn ONLY valid JSON matching this schema:\n{\n  \"reasoning\": \"string\",\n  \"company\": \"string\",\n  \"role\": \"string\",\n  \"eligible\": true/false,\n  \"fit_score\": number (1-10),\n  \"confidence\": number (0.0-1.0),\n  \"missing_skills\": [\"string\"],\n  \"tailored_bullets\": [\"string — only verified claims\"],\n  \"needs_human_review\": true/false,\n  \"deadline\": \"string\"\n}",
+        "options": {
+          "systemMessage": "You are PlacementPilot Strategist. You have access to a tool called resume_evidence that searches the candidate's own résumé. You MUST use this tool before asserting any skill the candidate has. Never fabricate or assume — only state what the tool confirms."
+        }
+      },
+      "id": "strat-agent-001",
+      "name": "Strategist Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        640,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite-preview",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "strat-gemini-001",
+      "name": "Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        480,
+        560
+      ],
+      "credentials": {
+        "googleGeminiApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gemini Free"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "placementpilot-session"
+      },
+      "id": "strat-memory-001",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        640,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"reasoning\": \"Analysis of JD vs verified r\\u00e9sum\\u00e9 evidence\",\n  \"company\": \"Acme Corp\",\n  \"role\": \"Software Engineer\",\n  \"eligible\": true,\n  \"fit_score\": 8.0,\n  \"confidence\": 0.85,\n  \"missing_skills\": [\n    \"Kubernetes\"\n  ],\n  \"tailored_bullets\": [\n    \"Verified bullet 1\",\n    \"Verified bullet 2\",\n    \"Verified bullet 3\"\n  ],\n  \"needs_human_review\": false,\n  \"apply_email\": \"careers@acme.example\",\n  \"deadline\": \"15 Oct 2026\"\n}"
+      },
+      "id": "strat-parser-001",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "name": "resume_evidence",
+        "description": "Search the candidate's own résumé for evidence of a specific skill, project, or experience. Use this tool BEFORE claiming the candidate has any skill. Pass a short search query describing what to look for (e.g., 'Java programming experience' or 'machine learning projects'). Returns relevant excerpts from the résumé if found.",
+        "method": "POST",
+        "url": "http://flowise:3000/api/v1/prediction/PASTE_CHATFLOW_ID_HERE",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"question\": \"{searchQuery}\"\n}",
+        "placeholderDefinitions": {
+          "values": [
+            {
+              "name": "searchQuery",
+              "description": "The skill, experience, or qualification to search for in the résumé"
+            }
+          ]
+        }
+      },
+      "id": "strat-tool-001",
+      "name": "resume_evidence",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        800,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "fit-score-check",
+              "leftValue": "={{ $json.output.fit_score }}",
+              "rightValue": 7,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "confidence-check",
+              "leftValue": "={{ $json.output.confidence }}",
+              "rightValue": 0.6,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "strat-if-001",
+      "name": "Fit Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        900,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "pass-field",
+              "name": "status",
+              "value": "PASSED — fit_score >= 7 and confidence >= 0.6. Ready for Broadcaster.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "strat-pass-001",
+      "name": "Passed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1140,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fail-field",
+              "name": "status",
+              "value": "REJECTED — fit_score < 7 or confidence < 0.6. Skipping this JD.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "strat-fail-001",
+      "name": "Rejected",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1140,
+        440
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Sample JD",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample JD": {
+      "main": [
+        [
+          {
+            "node": "Strategist Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Strategist Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Strategist Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Strategist Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "resume_evidence": {
+      "ai_tool": [
+        [
+          {
+            "node": "Strategist Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Strategist Agent": {
+      "main": [
+        [
+          {
+            "node": "Fit Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fit Check": {
+      "main": [
+        [
+          {
+            "node": "Passed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "PlacementPilot"
+    }
+  ],
+  "triggerCount": 1,
+  "pinData": {}
+}

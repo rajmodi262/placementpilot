@@ -1,0 +1,345 @@
+{
+  "_comment": [
+    "PlacementPilot — 04-jd-ingest.json",
+    "Real JDs arrive as files, not typed text. Two extraction routes:",
+    "",
+    "  Read File -> Extract from File -> Has Text? --true--> JD Text -----------+",
+    "                                             \\--false-> Gemini Vision OCR -+-> Scout Agent",
+    "",
+    "FAST PATH (true): the PDF has a text layer. Extraction is local, instant,",
+    "  and costs no API quota. This handles most digitally-produced JDs.",
+    "",
+    "FALLBACK (false): under 200 characters extracted means a scan or photo with",
+    "  no text layer. The raw PDF bytes are sent to Gemini, which performs OCR and",
+    "  reads tables natively. Costs one API call, so it only runs when needed.",
+    "",
+    "Each route stamps 'extraction_method' so you can report which was used.",
+    "",
+    "PRIVACY NOTE: the vision fallback sends the JD to Google. Job adverts are",
+    "public documents, so this does not weaken the project's privacy claim — that",
+    "claim is about the RESUME, which stays in local Flowise and is never sent.",
+    "",
+    "CREDENTIALS: Google Gemini API — 'Gemini Free' (both the agent and the",
+    "  HTTP Request node use it)"
+  ],
+  "name": "04-jd-ingest",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "ing-trig-001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        180,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "/data/jd-sample.pdf",
+        "options": {}
+      },
+      "id": "ing-read-001",
+      "name": "Read JD File",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        400,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "id": "ing-extract-001",
+      "name": "Extract JD Text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        620,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "len-check",
+              "leftValue": "={{ ($json.text || '').length }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "ing-if-001",
+      "name": "Has Text?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        840,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ing-jd",
+              "name": "jd_text",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "ing-src",
+              "name": "source_file",
+              "value": "={{ $('Read JD File').item.binary.data.fileName }}",
+              "type": "string"
+            },
+            {
+              "id": "t-src",
+              "name": "extraction_method",
+              "value": "pdf-text-layer",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ing-set-001",
+      "name": "JD Text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1080,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a campus placement coordinator at a leading Indian product company. You have reviewed thousands of job descriptions and student profiles.\n\nAnalyse the following job description. Return ONLY a valid JSON object — no prose, no markdown fences, no explanation outside the JSON.\n\nIMPORTANT RULES:\n1. Before assigning fit_score, populate the \"reasoning\" field with step-by-step analysis.\n2. tailored_bullets must use ONLY claims that are plausible for a final-year CS student.\n3. If your confidence is below 0.6, set needs_human_review to true.\n4. If the JD is vague or missing key details, set needs_human_review to true.\n\nJob Description:\n{{ $json.jd_text }}",
+        "options": {
+          "systemMessage": "You are PlacementPilot Scout — an AI agent that analyses campus placement job descriptions and produces structured assessments. Be precise, never hallucinate skills, and always follow the output schema exactly."
+        }
+      },
+      "id": "ing-agent-001",
+      "name": "Scout Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        1320,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite-preview",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "ing-gem-001",
+      "name": "Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        460
+      ],
+      "credentials": {
+        "googleGeminiApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gemini Free"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"reasoning\": \"Step-by-step analysis of the JD requirements vs candidate profile\",\n  \"company\": \"Acme Corp\",\n  \"role\": \"Software Engineer\",\n  \"eligible\": true,\n  \"fit_score\": 8.0,\n  \"confidence\": 0.85,\n  \"missing_skills\": [\n    \"Kubernetes\",\n    \"AWS\"\n  ],\n  \"tailored_bullets\": [\n    \"Built REST APIs using Java in academic projects\",\n    \"Designed normalized SQL schemas for a library management system\",\n    \"Familiar with Docker basics through self-hosted deployments\"\n  ],\n  \"needs_human_review\": false,\n  \"apply_email\": \"careers@acme.example\",\n  \"deadline\": \"15 Oct 2026\"\n}"
+      },
+      "id": "ing-par-001",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        1440,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-preview:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({contents:[{parts:[{inline_data:{mime_type:'application/pdf',data:$('Read JD File').item.binary.data.data}},{text:\"You are reading a campus placement job description. The document may be a scan or photograph, and eligibility criteria are often inside a table.\\n\\nTranscribe the ENTIRE document to plain text. Preserve table contents as 'label: value' lines, one per row, so nothing is lost when the layout is flattened.\\n\\nTranscribe only what is actually visible. If a field is unreadable, write [unreadable]. Never infer or complete a value you cannot see.\\n\\nReturn only the transcribed text. No commentary.\"}]}],generationConfig:{temperature:0.1}}) }}",
+        "options": {}
+      },
+      "id": "ing-vision-001",
+      "name": "Gemini Vision OCR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1080,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "v-jd",
+              "name": "jd_text",
+              "value": "={{ $json.candidates[0].content.parts[0].text }}",
+              "type": "string"
+            },
+            {
+              "id": "v-src",
+              "name": "extraction_method",
+              "value": "gemini-vision-ocr",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ing-vset-001",
+      "name": "JD Text (from OCR)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1320,
+        480
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read JD File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read JD File": {
+      "main": [
+        [
+          {
+            "node": "Extract JD Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract JD Text": {
+      "main": [
+        [
+          {
+            "node": "Has Text?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Text?": {
+      "main": [
+        [
+          {
+            "node": "JD Text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gemini Vision OCR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JD Text": {
+      "main": [
+        [
+          {
+            "node": "Scout Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Scout Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Scout Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Vision OCR": {
+      "main": [
+        [
+          {
+            "node": "JD Text (from OCR)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JD Text (from OCR)": {
+      "main": [
+        [
+          {
+            "node": "Scout Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

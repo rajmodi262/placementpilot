@@ -1,0 +1,36 @@
+[SYNTHETIC JOB DESCRIPTION - invented for testing purposes only]
+
+Company: Silverpine Digital
+Position: Junior DevOps Engineer
+Location: Gurugram, India
+Type: Full-time | Hybrid (2 days office)
+Batch: 2026 and 2027 graduates
+
+About Silverpine:
+Silverpine Digital runs managed cloud infrastructure for 60+ mid-market clients in fintech and healthcare.
+
+Role Description:
+Support the platform team in maintaining CI/CD pipelines, container workloads, and monitoring. Expect a rotating on-call shadow rotation from month four.
+
+Requirements:
+- Any engineering degree (2026 or 2027 batch)
+- CGPA: 6.5 or above
+- Comfortable on the Linux command line
+- Understanding of Docker and containerisation
+- Basic scripting - Bash or Python
+- Git and an understanding of CI/CD concepts
+- Networking fundamentals: DNS, HTTP, TLS, load balancing
+
+Nice to Have:
+- Kubernetes exposure, even from personal projects
+- Terraform or other infrastructure-as-code
+- AWS or Azure certification
+- Prometheus/Grafana monitoring
+- Experience with GitHub Actions or Jenkins
+
+Compensation: Rs 7-11 LPA
+Benefits: Certification budget, on-call allowance
+
+Application Deadline: 10 October 2026
+Apply by email: careers@silverpine.example
+

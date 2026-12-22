@@ -1,0 +1,35 @@
+[SYNTHETIC JOB DESCRIPTION — invented for testing purposes only]
+
+Company: CipherShield Cybersecurity
+Position: Security Analyst — Graduate Program
+Location: Pune, India
+Type: Full-time | On-site
+Batch: 2027 graduates
+
+About CipherShield:
+CipherShield is a cybersecurity firm specializing in penetration testing, SOC operations, and compliance consulting for banking and healthcare clients. We hold ISO 27001 and SOC 2 certifications.
+
+Role Description:
+Join our Security Operations Center (SOC) as a Level 1 analyst. You will monitor SIEM dashboards, triage security alerts, investigate potential incidents, and escalate confirmed threats. This is a rotational program — after 6 months you'll rotate into pen testing or GRC.
+
+Requirements:
+- B.Tech/B.E. or M.Tech in CS, IT, or Cybersecurity (2027 batch)
+- CGPA: 7.5 or above
+- Understanding of TCP/IP, DNS, HTTP, and networking fundamentals
+- Familiarity with at least one SIEM tool (Splunk, QRadar, or ELK)
+- Knowledge of common attack vectors (OWASP Top 10, phishing, ransomware)
+- Any one certification preferred: CompTIA Security+, CEH, or equivalent
+- Willingness to work in shifts (including weekends on rotation)
+
+Nice to Have:
+- Experience with Wireshark, Nmap, or Burp Suite
+- Basic scripting in Python or Bash for automation
+- Participation in CTF competitions
+- Knowledge of compliance frameworks (PCI-DSS, HIPAA)
+
+Compensation: ₹8–12 LPA
+Benefits: Certification reimbursement, health insurance, shift allowance
+
+Application Deadline: 20 November 2026
+Apply by email: careers@ciphershield.example
+

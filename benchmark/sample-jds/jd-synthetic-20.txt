@@ -1,0 +1,37 @@
+[SYNTHETIC JOB DESCRIPTION - invented for testing purposes only]
+
+Company: Verdant Agritech
+Position: Software Engineer (Backend, Python)
+Location: Indore, Madhya Pradesh
+Type: Full-time | On-site
+Batch: 2027 graduates
+
+About Verdant:
+Verdant Agritech builds crop advisory and supply chain software used by farmer producer organisations across central India.
+
+Role Description:
+Build backend services that power our advisory platform and farmer-facing SMS and IVR systems. Much of our user base has intermittent connectivity and low digital literacy, which shapes every technical decision we make.
+
+Requirements:
+- Any engineering degree or MCA (2027 batch)
+- CGPA: 6.5 or above
+- Strong Python fundamentals
+- Web framework experience - Django, Flask, or FastAPI
+- Relational database design and SQL
+- REST API development
+- Git and collaborative development
+- Genuine interest in the agriculture and rural technology space
+
+Nice to Have:
+- Celery or another task queue
+- PostgreSQL specifics - indexing, query planning
+- Docker
+- Experience with SMS/IVR gateways (Twilio, Exotel)
+- Regional language capability (Hindi, Marathi)
+
+Compensation: Rs 6-10 LPA
+Benefits: Health insurance, field visit allowance, relocation support
+
+Application Deadline: 05 October 2026
+Apply by email: careers@verdant.example
+

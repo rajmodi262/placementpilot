@@ -1,0 +1,34 @@
+[SYNTHETIC JOB DESCRIPTION - invented for a university project. Not a real vacancy.]
+
+Company: Goldcrest Capital Partners
+Position: Quantitative Developer
+Location: Mumbai, India
+Type: Full-time | On-site
+Batch: 2027 graduates
+
+About Goldcrest:
+Goldcrest Capital Partners is a systematic trading firm running mid-frequency strategies across Indian equity and derivatives markets.
+
+Role Description:
+Build and maintain the low-latency systems behind our execution strategies. This is a demanding role with a high bar; we hire very few graduates each year.
+
+Requirements:
+- B.Tech/M.Tech in CS, Mathematics or Physics from a top-tier institute (2027 batch)
+- CGPA: 9.0 or above — strictly enforced, no exceptions
+- Exceptional C++ (modern C++17/20) or Rust
+- Strong algorithms and data structures; competitive programming rating expected
+- Probability, statistics and linear algebra at an advanced level
+- Low-latency systems thinking: cache behaviour, lock-free structures
+- Comfort with Linux performance tooling (perf, strace)
+
+Nice to Have:
+- Prior quant or HFT internship
+- ICPC regionals or Codeforces Candidate Master and above
+- Market microstructure knowledge
+- kdb+/q or another time-series database
+
+Compensation: Rs 30-45 LPA + performance bonus
+Benefits: Health cover, meal allowance, relocation
+
+Application Deadline: 05 September 2027
+Apply by email: careers@goldcrest.example

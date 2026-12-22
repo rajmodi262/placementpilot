@@ -1,0 +1,34 @@
+[SYNTHETIC JOB DESCRIPTION - invented for testing purposes only]
+
+Company: Vermillion Analytics
+Position: Data Analyst (Graduate Programme)
+Location: Pune, India
+Type: Full-time | On-site
+Batch: 2027 graduates
+
+About Vermillion:
+Vermillion Analytics is a 120-person consultancy delivering business intelligence for retail and FMCG clients across India.
+
+Role Description:
+Work with the client delivery team to turn raw transactional data into dashboards and monthly insight reports. You will own two mid-size retail accounts end to end within your first year.
+
+Requirements:
+- B.Tech/B.E./BSc in any quantitative discipline (2027 batch)
+- CGPA: 6.5 or above
+- Strong SQL - joins, window functions, CTEs
+- Advanced Excel including pivot tables and lookups
+- Python for data work (pandas) or R
+- Ability to present findings to non-technical stakeholders
+
+Nice to Have:
+- Power BI or Tableau experience
+- Exposure to Google BigQuery or Snowflake
+- Basic statistics: hypothesis testing, regression
+- Prior internship in analytics or consulting
+
+Compensation: Rs 6-9 LPA
+Benefits: Health insurance, certification reimbursement
+
+Application Deadline: 15 October 2026
+Apply by email: careers@vermillion.example
+

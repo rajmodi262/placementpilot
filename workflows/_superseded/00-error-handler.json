@@ -1,0 +1,76 @@
+{
+  "_comment": "PlacementPilot — 00-error-handler.json | Error Trigger workflow that logs failures to a file. Set this as the Error Workflow in each workflow's Settings tab.",
+  "name": "00-error-handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "err-trigger-001",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "mode": "jsonToBinary",
+        "options": {
+          "fileName": "error-log.txt",
+          "mimeType": "text/plain"
+        },
+        "sourceProperty": "={{ '\n[' + $now.toISO() + '] Workflow: ' + $json.workflow.name + ' | Node: ' + $json.execution.error.node.name + ' | Error: ' + $json.execution.error.message }}"
+      },
+      "id": "err-convert-001",
+      "name": "Format Error",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "fileName": "/home/node/.n8n/error-log.txt",
+        "options": {}
+      },
+      "id": "err-write-001",
+      "name": "Write Error Log",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [710, 300]
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Format Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Error": {
+      "main": [
+        [
+          {
+            "node": "Write Error Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "PlacementPilot"
+    }
+  ],
+  "triggerCount": 1,
+  "pinData": {}
+}

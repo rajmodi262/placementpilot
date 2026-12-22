@@ -1,0 +1,36 @@
+[SYNTHETIC JOB DESCRIPTION - invented for testing purposes only]
+
+Company: Nimbus Mobility
+Position: Android Developer (Kotlin)
+Location: Bengaluru, India
+Type: Full-time | Hybrid
+Batch: 2027 graduates
+
+About Nimbus:
+Nimbus Mobility runs a ride-hailing and fleet management app used by 400,000 drivers across tier-2 Indian cities.
+
+Role Description:
+Build features in the driver-facing Android app. Our users are often on low-end devices with unreliable connectivity, so offline behaviour and APK size are constant design constraints.
+
+Requirements:
+- Any engineering degree (2027 batch)
+- CGPA: 6.5 or above
+- Kotlin or strong Java with willingness to move to Kotlin
+- Android SDK fundamentals - activities, fragments, lifecycle
+- Understanding of RESTful API consumption on mobile
+- Familiarity with Android Studio and Gradle
+- At least one app you have built, published or not
+
+Nice to Have:
+- Jetpack Compose
+- MVVM or another clear architecture pattern
+- Room or SQLite for offline persistence
+- Experience optimising for low-end devices
+- Play Store publishing experience
+
+Compensation: Rs 9-13 LPA
+Benefits: Device allowance, health insurance
+
+Application Deadline: 08 October 2026
+Apply by email: careers@nimbus.example
+

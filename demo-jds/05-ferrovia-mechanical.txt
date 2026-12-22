@@ -1,0 +1,34 @@
+[SYNTHETIC JOB DESCRIPTION - invented for a university project. Not a real vacancy.]
+
+Company: Ferrovia Dynamics Ltd.
+Position: Graduate Design Engineer (Mechanical)
+Location: Coimbatore, Tamil Nadu
+Type: Full-time | On-site, plant-based
+Batch: 2027 graduates
+
+About Ferrovia:
+Ferrovia Dynamics manufactures bogie assemblies and suspension components for Indian Railways and metro rolling stock.
+
+Role Description:
+Two-year graduate programme rotating through design, validation and shop-floor liaison. Substantial time on the plant floor and at customer depots.
+
+Requirements:
+- B.E./B.Tech in MECHANICAL ENGINEERING ONLY (2027 batch)
+- Automobile or Production Engineering also considered
+- CGPA: 6.5 or above
+- Strong fundamentals in strength of materials and machine design
+- 3D CAD: SolidWorks or CATIA
+- Ability to read and produce GD&T drawings
+- Willingness to be posted at plant and depot locations
+
+Nice to Have:
+- FEA exposure (ANSYS)
+- Knowledge of welding processes and standards
+- Familiarity with railway or automotive standards
+- Internship at a manufacturing plant
+
+Compensation: Rs 5-8 LPA
+Benefits: Company transport, canteen, PF and gratuity
+
+Application Deadline: 18 October 2027
+Apply by email: careers@ferrovia.example

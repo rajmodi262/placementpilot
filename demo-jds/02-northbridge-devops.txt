@@ -1,0 +1,36 @@
+[SYNTHETIC JOB DESCRIPTION - invented for a university project. Not a real vacancy.]
+
+Company: Northbridge Cloud Services
+Position: Cloud & DevOps Engineer (Graduate)
+Location: Bengaluru, India
+Type: Full-time | Hybrid
+Batch: 2027 graduates
+
+About Northbridge:
+Northbridge Cloud Services manages production infrastructure for around forty mid-market SaaS companies across India and Southeast Asia.
+
+Role Description:
+Work alongside the platform team on container orchestration, deployment automation and observability. You will shadow on-call from month three and take a rotation from month six.
+
+Requirements:
+- Any engineering degree (2027 batch)
+- CGPA: 7.0 or above
+- Comfortable on the Linux command line
+- Docker — building images, not just running them
+- Kubernetes fundamentals: pods, services, deployments
+- Scripting in Python or Bash
+- Networking basics: DNS, HTTP, TLS, load balancing
+- Git and an understanding of CI/CD
+
+Nice to Have:
+- Ansible or another configuration-management tool
+- Infrastructure as code (Terraform, Pulumi)
+- AWS or Azure familiarity
+- Prometheus and Grafana
+- Having containerised and deployed a project of your own
+
+Compensation: Rs 10-15 LPA
+Benefits: Certification sponsorship, on-call allowance, health cover
+
+Application Deadline: 12 October 2027
+Apply by email: careers@northbridge.example

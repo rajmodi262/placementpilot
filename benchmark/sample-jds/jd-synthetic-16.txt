@@ -1,0 +1,36 @@
+[SYNTHETIC JOB DESCRIPTION - invented for testing purposes only]
+
+Company: Quartzline Systems
+Position: Quality Assurance Engineer (Automation)
+Location: Pune, India
+Type: Full-time | Hybrid (2 days office)
+Batch: 2027 graduates
+
+About Quartzline:
+Quartzline Systems builds enterprise resource planning software for mid-size manufacturers.
+
+Role Description:
+Own automated regression coverage for two product modules. You will write and maintain test suites, not just execute manual test cases - this is an SDET-track role.
+
+Requirements:
+- Any engineering degree or MCA (2027 batch)
+- CGPA: 6.0 or above
+- Programming ability in Java or Python
+- Understanding of software testing concepts - test cases, regression, smoke, boundary analysis
+- Familiarity with at least one automation framework (Selenium, Playwright, Cypress)
+- Basic SQL for backend verification
+- Attention to detail and clear bug reporting
+
+Nice to Have:
+- API testing with Postman or RestAssured
+- CI integration of test suites
+- Performance testing exposure (JMeter)
+- ISTQB Foundation certification
+- Understanding of the test pyramid
+
+Compensation: Rs 6-9 LPA
+Benefits: Health insurance, certification reimbursement
+
+Application Deadline: 12 October 2026
+Apply by email: careers@quartzline.example
+

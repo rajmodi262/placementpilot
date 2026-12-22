@@ -1,0 +1,725 @@
+{
+  "_comment": [
+    "PlacementPilot — 00-MASTER.json   <-- import THIS one, not the others",
+    "",
+    "The whole system on one canvas, with every fix from the debugging session",
+    "already applied. Regions, left to right:",
+    "",
+    "  INGEST   Manual Trigger + Sample JD   (fast, costs no quota)",
+    "           JD Upload Form -> Extract -> Has Text? -> vision OCR fallback",
+    "  REASON   PlacementPilot Agent — Gemini + Memory + Structured Output Parser",
+    "  VERIFY   resume_evidence tool -> Flowise RAG over the resume",
+    "  GATE     Classify Fit labels strong/weak, then EVERY result goes to Telegram.",
+    "           The human decides in all cases; the score is advice, not a filter.",
+    "  ACT      Gmail DRAFT (never send) + JSONL log to /out",
+    "",
+    "AFTER IMPORT — only three credentials to pick:",
+    "  1. Gemini Chat Model  -> 'Gemini Free', model gemini-3-flash-preview",
+    "  2. Telegram Approval  -> 'PlacementPilot Bot'",
+    "  3. Create Gmail Draft -> 'Gmail OAuth'",
+    "     (Gemini Vision OCR also needs the Gemini credential)",
+    "",
+    "ALREADY CORRECT — do not 'fix' these:",
+    "  - Flowise URL uses the real chatflow id and http://flowise:3000, not localhost",
+    "  - Telegram operation is 'sendAndWait'; 'sendAndWaitForApproval' returns 404",
+    "  - Approved? tests {{ $json.data.approved }} as a BOOLEAN, not data.status",
+    "  - Gmail is resource 'draft' + operation 'create' — it cannot send",
+    "  - Simple Memory has an explicit session key; a Manual Trigger provides none",
+    "  - Gmail and the JSONL log read fields via $('PlacementPilot Agent') because",
+    "    the Telegram response replaces $json for everything downstream",
+    "",
+    "QUOTA: one full run is roughly 2-4 Gemini calls, plus 1 if vision OCR fires.",
+    "  Free tier is 20 per day per model."
+  ],
+  "name": "00-PlacementPilot-MASTER",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "m-trig",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        160,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "strat-jd-001",
+              "name": "jd_text",
+              "value": "InfoSpark Technologies — Software Development Engineer (SDE-1)\n\nLocation: Hyderabad, India\nBatch: 2027 graduates\n\nRequirements:\n- B.Tech CS/IT, 7.0+ CGPA\n- Java or Python, SQL, Git\n- Nice to have: Spring Boot, Docker, Kubernetes\n\nDeadline: 15 October 2026",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "m-sample",
+      "name": "Sample JD",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        380,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "PlacementPilot — JD Fit Check",
+        "formDescription": "Upload a job description (PDF). It will be scored against the candidate's actual résumé. Skills are only claimed when the résumé confirms them.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "jd_file",
+              "fieldType": "file",
+              "acceptFileTypes": ".pdf",
+              "multipleFiles": false,
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "m-form",
+      "name": "JD Upload Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        160,
+        520
+      ],
+      "webhookId": "placementpilot-jd-form"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "jd_file",
+        "options": {}
+      },
+      "id": "m-extract",
+      "name": "Extract JD Text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        380,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "len",
+              "leftValue": "={{ ($json.text || '').length }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "m-hastext",
+      "name": "Has Text?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        580,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f-jd",
+              "name": "jd_text",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "f-m",
+              "name": "extraction_method",
+              "value": "pdf-text-layer",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "m-jdtext",
+      "name": "JD Text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        800,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({contents:[{parts:[{inline_data:{mime_type:'application/pdf',data:$('JD Upload Form').item.binary.jd_file.data}},{text:\"You are reading a campus placement job description. The document may be a scan or photograph, and eligibility criteria are often inside a table.\\n\\nTranscribe the ENTIRE document to plain text. Preserve table contents as 'label: value' lines, one per row, so nothing is lost when the layout is flattened.\\n\\nTranscribe only what is actually visible. If a field is unreadable, write [unreadable]. Never infer or complete a value you cannot see.\\n\\nReturn only the transcribed text. No commentary.\"}]}],generationConfig:{temperature:0.1}}) }}",
+        "options": {}
+      },
+      "id": "m-vision",
+      "name": "Gemini Vision OCR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        660
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "gqGI8lI7KfjmVlRY",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fv-jd",
+              "name": "jd_text",
+              "value": "={{ $json.candidates[0].content.parts[0].text }}",
+              "type": "string"
+            },
+            {
+              "id": "fv-m",
+              "name": "extraction_method",
+              "value": "gemini-vision-ocr",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "m-jdocr",
+      "name": "JD Text (from OCR)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1020,
+        660
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are PlacementPilot Strategist — an AI agent that verifies skill claims against the candidate's actual résumé before making any assertion.\n\nIMPORTANT RULES:\n1. Before claiming the candidate has ANY skill, you MUST call the resume_evidence tool to check.\n2. A skill counts as present ONLY if resume_evidence returns verbatim confirmation. Never infer.\n3. Populate the \"reasoning\" field BEFORE assigning fit_score.\n4. If confidence < 0.6, set needs_human_review to true.\n\nAnalyse this job description and produce a JSON assessment:\n\n{{ $json.jd_text }}\n\nReturn ONLY valid JSON matching this schema:\n{\n  \"reasoning\": \"string\",\n  \"company\": \"string\",\n  \"role\": \"string\",\n  \"eligible\": true/false,\n  \"fit_score\": number (1-10),\n  \"confidence\": number (0.0-1.0),\n  \"missing_skills\": [\"string\"],\n  \"tailored_bullets\": [\"string — only verified claims\"],\n  \"needs_human_review\": true/false,\n  \"deadline\": \"string\"\n}",
+        "options": {
+          "systemMessage": "You are PlacementPilot Strategist. You have access to a tool called resume_evidence that searches the candidate's own résumé. You MUST use this tool before asserting any skill the candidate has. Never fabricate or assume — only state what the tool confirms."
+        }
+      },
+      "id": "m-agent",
+      "name": "PlacementPilot Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        1120,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3-flash-preview",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "m-gem",
+      "name": "Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        960,
+        860
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "gqGI8lI7KfjmVlRY",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "placementpilot-session"
+      },
+      "id": "m-mem",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1120,
+        860
+      ]
+    },
+    {
+      "parameters": {
+        "name": "resume_evidence",
+        "description": "Search the candidate's own résumé for evidence of a specific skill, project, or experience. Use this tool BEFORE claiming the candidate has any skill. Pass a short search query describing what to look for (e.g., 'Java programming experience' or 'machine learning projects'). Returns relevant excerpts from the résumé if found.",
+        "method": "POST",
+        "url": "http://flowise:3000/api/v1/prediction/a0767e4e-2e72-41e1-82bf-698f6341a28d",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"question\": \"{searchQuery}\"\n}",
+        "placeholderDefinitions": {
+          "values": [
+            {
+              "name": "searchQuery",
+              "description": "The skill, experience, or qualification to search for in the résumé"
+            }
+          ]
+        }
+      },
+      "id": "m-tool",
+      "name": "resume_evidence",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        1280,
+        860
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"reasoning\": \"Analysis of JD vs verified r\\u00e9sum\\u00e9 evidence\",\n  \"company\": \"Acme Corp\",\n  \"role\": \"Software Engineer\",\n  \"eligible\": true,\n  \"fit_score\": 8.0,\n  \"confidence\": 0.85,\n  \"missing_skills\": [\n    \"Kubernetes\"\n  ],\n  \"tailored_bullets\": [\n    \"Verified bullet 1\",\n    \"Verified bullet 2\",\n    \"Verified bullet 3\"\n  ],\n  \"needs_human_review\": false,\n  \"apply_email\": \"careers@acme.example\",\n  \"deadline\": \"15 Oct 2026\"\n}"
+      },
+      "id": "m-parser",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        1440,
+        860
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "fit-score-check",
+              "leftValue": "={{ $json.output.fit_score }}",
+              "rightValue": 7,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "confidence-check",
+              "leftValue": "={{ $json.output.confidence }}",
+              "rightValue": 0.6,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "m-fit",
+      "name": "Classify Fit",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1400,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "1194708960",
+        "message": "=PlacementPilot — JD assessed\n\n{{ $json.output.fit_score >= 7 && $json.output.confidence >= 0.6 ? 'STRONG MATCH — passes the 7.0 / 0.6 threshold' : 'BELOW THRESHOLD — the system does not recommend this one' }}\n\nCompany: {{ $json.output.company }}\nRole: {{ $json.output.role }}\nFit Score: {{ $json.output.fit_score }}/10\nConfidence: {{ $json.output.confidence }}\nEligible: {{ $json.output.eligible }}\nDeadline: {{ $json.output.deadline }}\n\nMissing skills: {{ $json.output.missing_skills }}\n\nReasoning: {{ $json.output.reasoning }}\n\nWILL DRAFT TO: {{ $json.output.apply_email }}\n\nYou decide. Approve creates a draft — nothing is ever sent.",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "single",
+            "approveLabel": "Approve",
+            "disapproveLabel": "Reject"
+          }
+        },
+        "resource": "message"
+      },
+      "id": "m-tg",
+      "name": "Telegram Approval",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1640,
+        220
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "LTsEewxUOdXzFHaT",
+          "name": "PlacementPilot Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "appr",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "m-appr",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1880,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "=Application: {{ $('PlacementPilot Agent').item.json.output.role }} at {{ $('PlacementPilot Agent').item.json.output.company }}",
+        "emailType": "text",
+        "message": "=Dear Hiring Team,\n\nI am writing to apply for the {{ $('PlacementPilot Agent').item.json.output.role }} position at {{ $('PlacementPilot Agent').item.json.output.company }}.\n\nRelevant highlights from my profile:\n{{ $('PlacementPilot Agent').item.json.output.tailored_bullets }}\n\nI am a final-year B.Tech student in Computer Science & Engineering (AI & Data Science) at MIT World Peace University, Pune, graduating in 2027 with a CGPA of 8.22.\n\nI would welcome the opportunity to discuss how I can contribute to your team.\n\nBest regards,\nRaj Modi\nlinkedin.com/in/rajmodi2004 | github.com/rajmodi262",
+        "options": {
+          "sendTo": "={{ $('PlacementPilot Agent').item.json.output.apply_email }}"
+        }
+      },
+      "id": "m-gmail",
+      "name": "Create Gmail Draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2120,
+        120
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "kqtG5GNMjYjemrqS",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "jsonToBinary",
+        "options": {
+          "fileName": "approved-applications.jsonl",
+          "mimeType": "application/jsonl"
+        },
+        "sourceProperty": "={{ JSON.stringify({company: $('PlacementPilot Agent').item.json.output.company, role: $('PlacementPilot Agent').item.json.output.role, fit_score: $('PlacementPilot Agent').item.json.output.fit_score, confidence: $('PlacementPilot Agent').item.json.output.confidence, apply_email: $('PlacementPilot Agent').item.json.output.apply_email, approved_at: $now.toISO()}) + '\\n' }}"
+      },
+      "id": "m-conv",
+      "name": "Format as JSONL",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        2120,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "/out/approved-applications.jsonl",
+        "options": {
+          "append": true
+        }
+      },
+      "id": "m-write",
+      "name": "Write to File",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        2340,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "rj",
+              "name": "status",
+              "value": "REJECTED by human via Telegram. No draft created.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "m-rej",
+      "name": "Human Rejected",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2120,
+        500
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Sample JD",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample JD": {
+      "main": [
+        [
+          {
+            "node": "PlacementPilot Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JD Upload Form": {
+      "main": [
+        [
+          {
+            "node": "Extract JD Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract JD Text": {
+      "main": [
+        [
+          {
+            "node": "Has Text?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Text?": {
+      "main": [
+        [
+          {
+            "node": "JD Text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gemini Vision OCR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JD Text": {
+      "main": [
+        [
+          {
+            "node": "PlacementPilot Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Vision OCR": {
+      "main": [
+        [
+          {
+            "node": "JD Text (from OCR)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JD Text (from OCR)": {
+      "main": [
+        [
+          {
+            "node": "PlacementPilot Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PlacementPilot Agent": {
+      "main": [
+        [
+          {
+            "node": "Classify Fit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Approval": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Create Gmail Draft",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Format as JSONL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Human Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format as JSONL": {
+      "main": [
+        [
+          {
+            "node": "Write to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "PlacementPilot Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "PlacementPilot Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "resume_evidence": {
+      "ai_tool": [
+        [
+          {
+            "node": "PlacementPilot Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "PlacementPilot Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Fit": {
+      "main": [
+        [
+          {
+            "node": "Telegram Approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

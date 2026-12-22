@@ -1,0 +1,102 @@
+# ============================================================
+# PlacementPilot — Docker Compose
+# Runs n8n (workflow orchestrator) and Flowise (RAG chatbot)
+# on a shared network so n8n can call Flowise by service name.
+# ============================================================
+
+services:
+  # ----------------------------------------------------------
+  # n8n — the workflow orchestrator (port 5678)
+  # ----------------------------------------------------------
+  n8n:
+    image: docker.n8n.io/n8nio/n8n
+    container_name: placementpilot-n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      # Encryption key for stored credentials — keep this secret
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+      # Allow n8n to call other containers on the same network
+      - N8N_RUNNERS_ENABLED=true
+      # n8n sandboxes the filesystem: the Read/Write Files node refuses any path
+      # not on this allowlist ("Access to the file is not allowed"). We permit
+      # exactly /data — the read-only mount of the project's data/ folder — and
+      # nothing else. This is a security feature, not an obstacle: without it a
+      # workflow could read the credentials database.
+      - N8N_RESTRICT_FILE_ACCESS_TO=/data;/out
+      # Public address n8n puts in webhook/approval links. Without this it uses
+      # http://localhost:5678, which is meaningless on a phone — the Telegram
+      # approval button would arrive but fail on tap. Set to this laptop's LAN
+      # IP so a phone on the same Wi-Fi can reach it.
+      # ⚠️ If the laptop's IP changes (new network, DHCP lease), update this
+      # and restart n8n, or approvals will silently stop working.
+      # NOTE ON THESE TWO VALUES — they conflict, and you switch between them:
+      #   http://localhost:5678      → required to AUTHORISE Google OAuth.
+      #                                Google only accepts plain http:// for
+      #                                localhost/127.0.0.1; a LAN IP is rejected.
+      #   http://192.168.1.11:5678   → required for the Telegram approval link
+      #                                to be tappable from a phone.
+      # The OAuth redirect URI only matters at authorisation time. Once Google
+      # has issued the token, n8n stores it and Gmail keeps working after you
+      # switch back to the LAN IP.
+      # Google OAuth is authorised, so we are back on the LAN IP permanently.
+      # Telegram REJECTS inline-button URLs pointing at localhost with
+      # "400 Bad request", so sendAndWait only works on this value.
+      - WEBHOOK_URL=${WEBHOOK_URL:-http://192.168.1.11:5678}
+      - N8N_EDITOR_BASE_URL=${WEBHOOK_URL:-http://192.168.1.11:5678}
+      # Timezone for scheduling (change to your local TZ)
+      - GENERIC_TIMEZONE=Asia/Kolkata
+      - TZ=Asia/Kolkata
+    volumes:
+      # Named volume so workflows, credentials, and execution
+      # history survive container restarts and rebuilds
+      - n8n_data:/home/node/.n8n
+      # Read-only view of the project's data/ folder so n8n can ingest real
+      # JD files (PDF / DOCX) from the host. Inside the container this is /data.
+      # Read-only because nothing in the workflow should ever write here.
+      - ../data:/data:ro
+      # Writable output folder for approved-application logs
+      - ../evidence:/out
+    networks:
+      - placementpilot-net
+
+  # ----------------------------------------------------------
+  # Flowise — the RAG system over your résumé (port 3000)
+  # ----------------------------------------------------------
+  flowise:
+    # Pinned to 2.2.8, NOT :latest. The 3.x images crash on boot with
+    # "TypeError: this.db.exec is not a function" in the enterprise
+    # session-store middleware, which 2.x does not have. 2.x is also the
+    # version FLOWISE-SETUP.md's click-by-click steps were written for.
+    image: flowiseai/flowise:2.2.8
+    container_name: placementpilot-flowise
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      # Optional: set a Flowise API key for security
+      # - FLOWISE_USERNAME=${FLOWISE_USERNAME}
+      # - FLOWISE_PASSWORD=${FLOWISE_PASSWORD}
+      - FLOWISE_SECRETKEY_OVERWRITE=${FLOWISE_SECRET_KEY:-}
+    volumes:
+      # Named volume so uploaded PDFs and vector stores persist
+      - flowise_data:/root/.flowise
+    networks:
+      - placementpilot-net
+
+# ------------------------------------------------------------
+# Shared network — this is what lets n8n reach Flowise using
+# the URL http://flowise:3000 instead of localhost:3000
+# ------------------------------------------------------------
+networks:
+  placementpilot-net:
+    driver: bridge
+
+# ------------------------------------------------------------
+# Named volumes — survive "docker compose down" (but not
+# "docker compose down -v", which deletes them)
+# ------------------------------------------------------------
+volumes:
+  n8n_data:
+  flowise_data:

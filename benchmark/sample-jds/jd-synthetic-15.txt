@@ -1,0 +1,36 @@
+[SYNTHETIC JOB DESCRIPTION - invented for testing purposes only]
+
+Company: Palladium Consulting Group
+Position: Business Analyst (Technology Practice)
+Location: Gurugram, India
+Type: Full-time | On-site with client travel
+Batch: 2027 graduates
+
+About Palladium:
+Palladium Consulting Group advises enterprise clients on digital transformation programmes across banking and retail.
+
+Role Description:
+Sit between client stakeholders and delivery teams - gather requirements, write specifications, and keep the two sides honest with each other. Expect 40 to 60 percent travel to client sites.
+
+Requirements:
+- Any degree - engineering, commerce, or management (2027 batch)
+- CGPA: 7.0 or above
+- Excellent written and verbal communication
+- Structured problem solving and comfort with ambiguity
+- Strong Excel and PowerPoint
+- Willingness to travel to client locations
+- Ability to write clear requirement documents
+
+Nice to Have:
+- Basic SQL for self-service data pulls
+- Exposure to Agile or Scrum ceremonies
+- Process mapping tools - Visio, Lucidchart
+- Prior consulting or client-facing internship
+- Domain knowledge in banking or retail
+
+Compensation: Rs 8-12 LPA
+Benefits: Travel allowance, health insurance, MBA sponsorship after 3 years
+
+Application Deadline: 22 September 2026
+Apply by email: careers@palladium.example
+

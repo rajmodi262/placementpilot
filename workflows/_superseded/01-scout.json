@@ -1,0 +1,183 @@
+{
+  "_comment": [
+    "PlacementPilot — 01-scout.json",
+    "Manual Trigger → Set (hardcoded sample JD) → AI Agent with:",
+    "  - Google Gemini Chat Model (credential: create in UI with your API key)",
+    "  - Simple Memory",
+    "  - Structured Output Parser (schema below)",
+    "",
+    "CREDENTIALS NEEDED (create in n8n UI before executing):",
+    "  1. Google Gemini API — name it 'Gemini Free', paste your API key"
+  ],
+  "name": "01-scout-agent",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "scout-trigger-001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        180,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "jd-field-001",
+              "name": "jd_text",
+              "value": "InfoSpark Technologies — Software Development Engineer (SDE-1)\n\nLocation: Hyderabad, India\nType: Full-time | On-site\nBatch: 2027 graduates\n\nAbout the Role:\nWe are looking for passionate engineers to join our backend platform team. You will work on building scalable microservices, designing RESTful APIs, and contributing to our cloud-native architecture.\n\nRequirements:\n- B.Tech/B.E. in Computer Science, IT, or related field (2027 batch)\n- CGPA: 7.0 or above\n- Strong proficiency in Java or Python\n- Understanding of data structures, algorithms, and OOP concepts\n- Experience with SQL databases (MySQL/PostgreSQL)\n- Familiarity with Git and version control workflows\n\nNice to Have:\n- Experience with Spring Boot or Django\n- Basic knowledge of Docker and Kubernetes\n- Exposure to CI/CD pipelines\n- Contributions to open-source projects\n\nWhat We Offer:\n- Competitive salary: ₹12–18 LPA\n- Health insurance, flexible work hours\n- Learning budget and conference sponsorship\n\nDeadline: 15 October 2026\n\nApply at: careers.infospark.io/sde1-2026",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "scout-set-001",
+      "name": "Sample JD",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        400,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a campus placement coordinator at a leading Indian product company. You have reviewed thousands of job descriptions and student profiles.\n\nAnalyse the following job description. Return ONLY a valid JSON object — no prose, no markdown fences, no explanation outside the JSON.\n\nIMPORTANT RULES:\n1. Before assigning fit_score, populate the \"reasoning\" field with step-by-step analysis.\n2. tailored_bullets must use ONLY claims that are plausible for a final-year CS student.\n3. If your confidence is below 0.6, set needs_human_review to true.\n4. If the JD is vague or missing key details, set needs_human_review to true.\n\nJob Description:\n{{ $json.jd_text }}",
+        "options": {
+          "systemMessage": "You are PlacementPilot Scout — an AI agent that analyses campus placement job descriptions and produces structured assessments. Be precise, never hallucinate skills, and always follow the output schema exactly."
+        }
+      },
+      "id": "scout-agent-001",
+      "name": "Scout Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        640,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite-preview",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "scout-gemini-001",
+      "name": "Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        480,
+        560
+      ],
+      "credentials": {
+        "googleGeminiApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gemini Free"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "placementpilot-session"
+      },
+      "id": "scout-memory-001",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        640,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"reasoning\": \"Step-by-step analysis of the JD requirements vs candidate profile\",\n  \"company\": \"Acme Corp\",\n  \"role\": \"Software Engineer\",\n  \"eligible\": true,\n  \"fit_score\": 8.0,\n  \"confidence\": 0.85,\n  \"missing_skills\": [\n    \"Kubernetes\",\n    \"AWS\"\n  ],\n  \"tailored_bullets\": [\n    \"Built REST APIs using Java in academic projects\",\n    \"Designed normalized SQL schemas for a library management system\",\n    \"Familiar with Docker basics through self-hosted deployments\"\n  ],\n  \"needs_human_review\": false,\n  \"apply_email\": \"careers@acme.example\",\n  \"deadline\": \"15 Oct 2026\"\n}"
+      },
+      "id": "scout-parser-001",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        560
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Sample JD",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample JD": {
+      "main": [
+        [
+          {
+            "node": "Scout Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Scout Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Scout Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Scout Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "PlacementPilot"
+    }
+  ],
+  "triggerCount": 1,
+  "pinData": {}
+}

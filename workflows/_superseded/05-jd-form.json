@@ -1,0 +1,357 @@
+{
+  "_comment": [
+    "PlacementPilot — 05-jd-form.json",
+    "A web form front end: upload a JD file, get a fit check back on the page.",
+    "",
+    "  Form Trigger (file upload)",
+    "     -> Extract from File -> Has Text?  --true--> JD Text -----------------+",
+    "                                        \\--false-> Gemini Vision OCR ------+",
+    "     -> Scout Agent -> Format Result -> Form Response",
+    "",
+    "THE FORM URL: open the workflow, click the Form Trigger node, and copy the",
+    "  'Test URL' (or 'Production URL' once the workflow is activated). It is",
+    "  served on this machine's LAN address, so anyone on the same Wi-Fi can",
+    "  reach it. Fine for a demo; not something to leave running.",
+    "",
+    "BINARY PROPERTY NAME: n8n names the uploaded file's binary property after",
+    "  the form field. If 'Extract JD Text' errors with 'no binary data', run the",
+    "  form once, look at the Form Trigger's output, and set binaryPropertyName",
+    "  in 'Extract JD Text' to whatever key actually appears there.",
+    "",
+    "CREDENTIALS: Google Gemini API — 'Gemini Free' (agent + vision HTTP node)"
+  ],
+  "name": "05-jd-form",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "PlacementPilot — JD Fit Check",
+        "formDescription": "Upload a job description (PDF). It will be scored against the candidate's actual résumé. Skills are only claimed when the résumé confirms them.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "jd_file",
+              "fieldType": "file",
+              "acceptFileTypes": ".pdf",
+              "multipleFiles": false,
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "frm-trig-001",
+      "name": "JD Upload Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        180,
+        340
+      ],
+      "webhookId": "placementpilot-jd-form"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "jd_file",
+        "options": {}
+      },
+      "id": "frm-extract-001",
+      "name": "Extract JD Text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        420,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "len",
+              "leftValue": "={{ ($json.text || '').length }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "frm-if-001",
+      "name": "Has Text?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        640,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f-jd",
+              "name": "jd_text",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "f-m",
+              "name": "extraction_method",
+              "value": "pdf-text-layer",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "frm-set-001",
+      "name": "JD Text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-preview:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({contents:[{parts:[{inline_data:{mime_type:'application/pdf',data:$('JD Upload Form').item.binary.jd_file.data}},{text:\"You are reading a campus placement job description. The document may be a scan or photograph, and eligibility criteria are often inside a table.\\n\\nTranscribe the ENTIRE document to plain text. Preserve table contents as 'label: value' lines, one per row, so nothing is lost when the layout is flattened.\\n\\nTranscribe only what is actually visible. If a field is unreadable, write [unreadable]. Never infer or complete a value you cannot see.\\n\\nReturn only the transcribed text. No commentary.\"}]}],generationConfig:{temperature:0.1}}) }}",
+        "options": {}
+      },
+      "id": "frm-vision-001",
+      "name": "Gemini Vision OCR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fv-jd",
+              "name": "jd_text",
+              "value": "={{ $json.candidates[0].content.parts[0].text }}",
+              "type": "string"
+            },
+            {
+              "id": "fv-m",
+              "name": "extraction_method",
+              "value": "gemini-vision-ocr",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "frm-vset-001",
+      "name": "JD Text (from OCR)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1100,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a campus placement coordinator at a leading Indian product company. You have reviewed thousands of job descriptions and student profiles.\n\nAnalyse the following job description. Return ONLY a valid JSON object — no prose, no markdown fences, no explanation outside the JSON.\n\nIMPORTANT RULES:\n1. Before assigning fit_score, populate the \"reasoning\" field with step-by-step analysis.\n2. tailored_bullets must use ONLY claims that are plausible for a final-year CS student.\n3. If your confidence is below 0.6, set needs_human_review to true.\n4. If the JD is vague or missing key details, set needs_human_review to true.\n\nJob Description:\n{{ $json.jd_text }}",
+        "options": {
+          "systemMessage": "You are PlacementPilot Scout — an AI agent that analyses campus placement job descriptions and produces structured assessments. Be precise, never hallucinate skills, and always follow the output schema exactly."
+        }
+      },
+      "id": "frm-agent-001",
+      "name": "Scout Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        1340,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite-preview",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "frm-gem-001",
+      "name": "Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1220,
+        620
+      ],
+      "credentials": {
+        "googleGeminiApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gemini Free"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"reasoning\": \"Step-by-step analysis of the JD requirements vs candidate profile\",\n  \"company\": \"Acme Corp\",\n  \"role\": \"Software Engineer\",\n  \"eligible\": true,\n  \"fit_score\": 8.0,\n  \"confidence\": 0.85,\n  \"missing_skills\": [\n    \"Kubernetes\",\n    \"AWS\"\n  ],\n  \"tailored_bullets\": [\n    \"Built REST APIs using Java in academic projects\",\n    \"Designed normalized SQL schemas for a library management system\",\n    \"Familiar with Docker basics through self-hosted deployments\"\n  ],\n  \"needs_human_review\": false,\n  \"apply_email\": \"careers@acme.example\",\n  \"deadline\": \"15 Oct 2026\"\n}"
+      },
+      "id": "frm-par-001",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        1460,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "={{ $json.output.company }} — {{ $json.output.role }}",
+        "completionMessage": "=Fit score: {{ $json.output.fit_score }}/10\nEligible: {{ $json.output.eligible }}\nConfidence: {{ $json.output.confidence }}\nNeeds human review: {{ $json.output.needs_human_review }}\n\nMissing skills: {{ $json.output.missing_skills }}\n\nTailored bullets:\n{{ $json.output.tailored_bullets }}\n\nApply to: {{ $json.output.apply_email }}\nDeadline: {{ $json.output.deadline }}",
+        "options": {}
+      },
+      "id": "frm-resp-001",
+      "name": "Show Result",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        1580,
+        340
+      ]
+    }
+  ],
+  "connections": {
+    "JD Upload Form": {
+      "main": [
+        [
+          {
+            "node": "Extract JD Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract JD Text": {
+      "main": [
+        [
+          {
+            "node": "Has Text?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Text?": {
+      "main": [
+        [
+          {
+            "node": "JD Text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gemini Vision OCR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JD Text": {
+      "main": [
+        [
+          {
+            "node": "Scout Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Vision OCR": {
+      "main": [
+        [
+          {
+            "node": "JD Text (from OCR)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JD Text (from OCR)": {
+      "main": [
+        [
+          {
+            "node": "Scout Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scout Agent": {
+      "main": [
+        [
+          {
+            "node": "Show Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Scout Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Scout Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

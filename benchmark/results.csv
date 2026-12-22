@@ -1,0 +1,16 @@
+jd_id,version,parsed_ok,hallucinated_skills,needed_edit,tokens_in,tokens_out,latency_ms,key_index
+jd-argent,v1,False,0,True,352,352,8139,1
+jd-copperleaf,v1,False,0,True,343,407,8052,1
+jd-sahyadri,v1,False,0,True,316,517,7106,1
+jd-argent,v2,False,0,True,429,808,13520,1
+jd-copperleaf,v2,False,0,True,420,839,24223,1
+jd-sahyadri,v2,False,0,True,393,761,11681,1
+jd-argent,v3,True,0,False,612,253,16724,1
+jd-copperleaf,v3,True,0,False,603,225,8873,1
+jd-sahyadri,v3,True,0,False,576,219,8267,1
+jd-argent,v4,True,0,False,1202,223,7358,1
+jd-copperleaf,v4,True,0,False,1193,204,6634,1
+jd-sahyadri,v4,True,0,False,1166,135,19793,2
+jd-argent,v5,True,0,False,1635,415,15139,2
+jd-copperleaf,v5,True,0,False,1626,400,24363,2
+jd-sahyadri,v5,True,0,False,1599,336,13272,2

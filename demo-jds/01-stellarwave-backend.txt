@@ -1,0 +1,35 @@
+[SYNTHETIC JOB DESCRIPTION - invented for a university project. Not a real vacancy.]
+
+Company: Stellarwave Systems Pvt. Ltd.
+Position: Backend Engineer (Python)
+Location: Pune, India
+Type: Full-time | Hybrid (3 days office)
+Batch: 2027 graduates
+
+About Stellarwave:
+Stellarwave Systems builds high-throughput payment reconciliation software used by twelve NBFCs and two private banks in India.
+
+Role Description:
+Join the core platform team building the services that reconcile roughly four million transactions a night. You will own one service end to end within your first six months, including its tests and its on-call runbook.
+
+Requirements:
+- B.Tech/B.E./MCA in CS, IT or a related branch (2027 batch)
+- CGPA: 7.0 or above
+- Strong Python — you should be comfortable explaining decorators and generators
+- A web framework: FastAPI, Django or Flask
+- Relational database design and non-trivial SQL
+- REST API design, versioning and error handling
+- Git-based collaboration and code review
+
+Nice to Have:
+- Docker for local development
+- PostgreSQL specifics — indexing, EXPLAIN, query planning
+- Automated testing habits (pytest)
+- Exposure to CI/CD pipelines
+- Any experience with financial or transactional data
+
+Compensation: Rs 9-14 LPA
+Benefits: Health insurance, learning budget, hybrid allowance
+
+Application Deadline: 30 September 2027
+Apply by email: careers@stellarwave.example

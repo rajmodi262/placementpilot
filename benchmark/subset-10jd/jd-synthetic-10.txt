@@ -1,0 +1,36 @@
+[SYNTHETIC JOB DESCRIPTION - invented for testing purposes only]
+
+Company: Aster Health Technologies
+Position: Machine Learning Engineer (Entry Level)
+Location: Bengaluru, India
+Type: Full-time | Hybrid
+Batch: 2027 graduates
+
+About Aster:
+Aster Health Technologies builds clinical decision support tools deployed in 40 hospitals across South India.
+
+Role Description:
+Join the applied ML team working on medical imaging classification and clinical text extraction. All models go through regulatory review, so rigour and documentation matter more than novelty here.
+
+Requirements:
+- B.Tech/M.Tech in CS, IT, or Data Science (2027 batch)
+- CGPA: 7.5 or above
+- Strong Python including numpy and pandas
+- Practical experience with PyTorch or TensorFlow
+- Understanding of the standard ML workflow: split, train, validate, evaluate
+- Knowledge of evaluation metrics beyond accuracy - precision, recall, AUC
+- At least one substantial ML project you can explain in depth
+
+Nice to Have:
+- Computer vision or NLP coursework or projects
+- Experience with medical or otherwise sensitive datasets
+- MLOps tooling: MLflow, Weights and Biases
+- Published paper or Kaggle competition ranking
+- Awareness of model fairness and bias auditing
+
+Compensation: Rs 12-18 LPA
+Benefits: Health insurance for family, conference budget
+
+Application Deadline: 25 September 2026
+Apply by email: careers@aster.example
+

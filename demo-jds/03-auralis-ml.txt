@@ -1,0 +1,35 @@
+[SYNTHETIC JOB DESCRIPTION - invented for a university project. Not a real vacancy.]
+
+Company: Auralis AI Labs
+Position: Machine Learning Engineer
+Location: Hyderabad, India
+Type: Full-time | On-site
+Batch: 2027 graduates
+
+About Auralis:
+Auralis AI Labs builds speech and audio models for Indian languages, currently deployed in three call-centre platforms.
+
+Role Description:
+Join the modelling team working on speech recognition for low-resource Indian languages. Expect to spend as much time on data pipelines and evaluation harnesses as on model architecture.
+
+Requirements:
+- B.Tech/M.Tech in CS, IT, ECE or Data Science (2027 batch)
+- CGPA: 7.5 or above
+- Strong Python including numpy and pandas
+- PyTorch — training loops written by hand, not only high-level APIs
+- Solid grasp of the training/validation/test discipline
+- Evaluation metrics beyond accuracy: precision, recall, WER, AUC
+- At least one substantial ML project you can defend in depth
+
+Nice to Have:
+- Speech or audio processing coursework
+- Experience with HuggingFace Transformers
+- MLOps tooling: MLflow, Weights & Biases
+- Distributed or multi-GPU training
+- Publications, or a competitive Kaggle record
+
+Compensation: Rs 14-20 LPA
+Benefits: Conference budget, GPU access, health insurance
+
+Application Deadline: 25 September 2027
+Apply by email: careers@auralis.example

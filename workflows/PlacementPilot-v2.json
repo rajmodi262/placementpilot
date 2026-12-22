@@ -1,0 +1,869 @@
+{
+  "_comment": [
+    "PlacementPilot v2 - manual only.   *** IMPORT ONLY THIS FILE ***",
+    "",
+    "One trigger, one path. Everything wired; no credentials to pick.",
+    "",
+    "  Manual - sample JD  ->  JD Text",
+    "     STAGE 1  Triage - one plain LLM call. No agent, no tools.",
+    "     FILTER   Worth Verifying?   eligible AND triage_score >= 6",
+    "              Screened-out JDs still get a Telegram message - what the",
+    "              role wanted and why it was skipped - but no buttons, because",
+    "              there is nothing to approve.",
+    "     STAGE 2  PlacementPilot Agent - Gemini + memory + resume_evidence",
+    "              against Flowise. Only this stage may assert a skill.",
+    "     GATE     Ranked best-fit first, then Loop Over JDs feeds them to",
+    "              Telegram ONE AT A TIME. send-and-wait handles a single item,",
+    "              not N - without the loop only the first JD is ever asked about.",
+    "              Each message has Draft this / Skip; you choose any subset.",
+    "              Draft this / Skip. You choose any subset.",
+    "     ACT      Gmail DRAFT (the node cannot send) + JSONL log to /out",
+    "",
+    "To change what is assessed: open the \"Sample JDs\" node and edit the list. Each entry becomes one item, and the whole pipeline runs per item.",
+    "",
+    "--- BAKED IN, DO NOT \"FIX\" ----------------------------------------------",
+    "  Agent and triage prompts start with \"=\" so n8n evaluates {{ }}.",
+    "     Without it the model receives the literal text \"{{ $json.jd_text }}\".",
+    "  Flowise: http://flowise:3000/api/v1/prediction/a0767e4e-2e72-41e1-82bf-698f6341a28d",
+    "     Service name, not localhost - n8n runs inside a container.",
+    "  Telegram operation is \"sendAndWait\" with approval buttons. This n8n",
+    "     version exposes no other response type for Telegram.",
+    "  Drafted? tests {{ $json.data.approved }} as a BOOLEAN.",
+    "  Gmail is resource \"draft\" + operation \"create\".",
+    "  Gmail and the JSONL row read via $('Rank Results') - the Telegram",
+    "     response replaces $json for everything downstream.",
+    "  Simple Memory has an explicit session key; manual triggers supply none.",
+    "  The agent makes ONE batched resume_evidence call, not one per skill.",
+    "     Serial tool use blew the 5-requests-per-minute limit.",
+    "",
+    "--- BEFORE EVERY DEMO ----------------------------------------------------",
+    "  1. Run START.bat - it fixes the LAN IP and checks every service.",
+    "  2. Flowise keeps its index on disk now (Faiss), so no re-upsert needed.",
+    "  3. One run costs about 3 requests of a 20/day allowance per key."
+  ],
+  "name": "PlacementPilot v2",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a-trig",
+      "name": "Manual - sample JD",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        140,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// The job descriptions to assess in this run.\n//\n// A Set node emits exactly one item; a Code node can emit many. Returning N\n// items here makes every downstream node run N times - triage, the gate, the\n// agent, and one Telegram approval each - with no loop node anywhere.\n//\n// To change what gets assessed: edit this list. Cost is roughly 1 request per\n// JD to triage, plus about 3 more for each one that survives the filter.\n//\n// This set is deliberately mixed: two should clear the 7.0 / 0.6 threshold and\n// one should be screened out at triage, so the filter is visibly doing work.\nconst jds = [\n  {\n    \"name\": \"jd-harborview\",\n    \"text\": \"[SYNTHETIC JOB DESCRIPTION - invented for a university project. Not a real vacancy.]\\n\\nCompany: Harborview Systems\\nPosition: Backend Engineer (Python)\\nLocation: Pune, India\\nType: Full-time | Hybrid\\nBatch: 2027 graduates\\n\\nRole Description:\\nJoin the core services team building and maintaining the REST APIs behind our claims engine. You will own one service end to end within your first six months, including its tests and deployment.\\n\\nRequirements:\\n- B.Tech/B.E./MCA in Computer Science, IT or a related branch (2027 batch)\\n- CGPA: 7.0 or above\\n- Strong Python\\n- FastAPI, Django or Flask\\n- PostgreSQL or another relational database, with real SQL\\n- REST API design and versioning\\n- Docker for local development and deployment\\n- Git-based collaborative workflow\\n- Writing automated tests (pytest or equivalent)\\n\\nNice to Have:\\n- Redis or another cache\\n- CI/CD pipelines, especially GitHub Actions\\n- Linux command-line comfort\\n- Exposure to monitoring (Prometheus, Grafana)\\n\\nCompensation: Rs 10-15 LPA\\nBenefits: Health insurance, learning budget, hybrid allowance\\n\\nApplication Deadline: 30 September 2027\\nApply by email: careers@harborview.example\"\n  },\n  {\n    \"name\": \"jd-steelgrove\",\n    \"text\": \"[SYNTHETIC JOB DESCRIPTION - invented for a university project. Not a real vacancy.]\\n\\nCompany: Steelgrove Cloud\\nPosition: Platform & Reliability Engineer (Graduate)\\nLocation: Bengaluru, India\\nType: Full-time | Hybrid\\nBatch: 2027 graduates\\n\\nRole Description:\\nWork with the platform team on container orchestration, deployment automation and observability. You will shadow on-call from month three and take your own rotation from month six.\\n\\nRequirements:\\n- Any engineering degree in a computing branch (2027 batch)\\n- CGPA: 7.0 or above\\n- Docker - building and debugging images, not just running them\\n- Kubernetes fundamentals: pods, deployments, services\\n- Linux command line\\n- Python or Bash scripting\\n- CI/CD pipelines (GitHub Actions or similar)\\n- Git and code review practice\\n\\nNice to Have:\\n- Ansible or another configuration-management tool\\n- AWS familiarity\\n- Prometheus and Grafana\\n- Having containerised and deployed a project of your own\\n- Load testing (k6, JMeter)\\n\\nCompensation: Rs 11-16 LPA\\nBenefits: Certification sponsorship, on-call allowance, health cover\\n\\nApplication Deadline: 12 October 2027\\nApply by email: careers@steelgrove.example\"\n  },\n  {\n    \"name\": \"jd-solaris\",\n    \"text\": \"[SYNTHETIC JOB DESCRIPTION - invented for a university project. Not a real vacancy.]\\n\\nCompany: Solaris Quant Labs\\nPosition: Research Engineer (Derivatives Pricing)\\nLocation: Mumbai, India\\nType: Full-time | On-site\\nBatch: 2027 postgraduates\\n\\nRole Description:\\nImplement and validate pricing models in C++ alongside the quantitative research team. The bar is deliberately high; we take one or two graduates a year.\\n\\nRequirements:\\n- M.Tech, M.Sc or PhD in Mathematics, Statistics or Financial Engineering ONLY (2027 batch)\\n- Bachelor's-only candidates will not be considered\\n- CGPA: 9.0 or above - strictly enforced, no exceptions\\n- Advanced C++ (C++17 or later) with performance tuning\\n- Stochastic calculus and numerical methods\\n- Monte Carlo simulation and PDE solvers\\n- Deep probability and measure theory\\n\\nNice to Have:\\n- Prior quant research internship\\n- Publications in mathematical finance\\n- kdb+/q\\n- FPGA or low-latency hardware exposure\\n\\nCompensation: Rs 32-48 LPA + bonus\\nBenefits: Health cover, relocation, research budget\\n\\nApplication Deadline: 05 September 2027\\nApply by email: careers@solaris.example\"\n  }\n];\n\nreturn jds.map((j) => ({\n  json: {\n    jd_text: j.text,\n    source_name: j.name,\n  },\n}));\n"
+      },
+      "id": "a-sample",
+      "name": "Sample JDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "n-jd-0",
+              "name": "jd_text",
+              "value": "={{ $json.jd_text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n-jd",
+      "name": "JD Text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are screening a campus placement job description for a final-year B.Tech Computer Science student (2027 batch, CGPA 8.22).\n\nThis is a CHEAP FIRST PASS. Do not verify anything against a résumé and do not call any tool. Judge only what the job description itself states.\n\nJob description:\n{{ $json.jd_text }}\n\nReturn ONLY valid JSON:\n{\n  \"company\": \"string\",\n  \"role\": \"string\",\n  \"eligible\": true/false,\n  \"triage_score\": number between 0 and 10 inclusive, one decimal place,\n  \"key_skills\": [\"string\"],\n  \"apply_email\": \"string, or not specified — never invent one\",\n  \"deadline\": \"string\",\n  \"screen_reason\": \"one sentence\"\n}",
+        "hasOutputParser": true
+      },
+      "id": "s1-chain",
+      "name": "Triage (1 call per JD)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        1340,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-flash-latest",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "s1-gem",
+      "name": "Gemini (triage)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1260,
+        600
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "PPGeminiKey00002",
+          "name": "Gemini Key 2"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 30000
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"company\": \"NexaCore Systems\",\n  \"role\": \"SDE-1\",\n  \"eligible\": true,\n  \"triage_score\": 7.5,\n  \"key_skills\": [\n    \"Java\",\n    \"REST APIs\",\n    \"SQL\"\n  ],\n  \"apply_email\": \"careers@nexacore.example\",\n  \"deadline\": \"30 September 2026\",\n  \"screen_reason\": \"CS role, 2027 batch eligible, stack overlaps a generalist CS profile.\"\n}"
+      },
+      "id": "s1-par",
+      "name": "Triage Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        1440,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "e",
+              "leftValue": "={{ $json.output.eligible }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "s",
+              "leftValue": "={{ $json.output.triage_score }}",
+              "rightValue": 6,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "s1-gate",
+      "name": "Worth Verifying?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1580,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1-out-0",
+              "name": "status",
+              "value": "=SCREENED OUT — {{ $json.output.company }} / {{ $json.output.role }}: {{ $json.output.screen_reason }} (triage {{ $json.output.triage_score }}/10). No verification calls spent.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "s1-out",
+      "name": "Screened Out",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2260,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s2-re-0",
+              "name": "jd_text",
+              "value": "={{ $('JD Text').item.json.jd_text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "s2-re",
+      "name": "Re-attach JD",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1800,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are PlacementPilot Strategist — an AI agent that verifies skill claims against the candidate's actual résumé before making any assertion.\n\nIMPORTANT RULES:\n1. Before claiming the candidate has ANY skill, you MUST call the resume_evidence tool to check.\n2. A skill counts as present ONLY if resume_evidence returns verbatim confirmation. Never infer.\n3. Populate the \"reasoning\" field BEFORE assigning fit_score.\n4. If confidence < 0.6, set needs_human_review to true.\n\n\nTOOL BUDGET — IMPORTANT:\nMake AT MOST ONE call to resume_evidence for this job description.\nBefore calling it, collect every skill and qualification you need to\ncheck and put them in a SINGLE query, for example:\n  'Java, Spring Boot, SQL, Docker, Kubernetes, REST APIs'\nThen read the one answer and decide about each skill from it.\nDo NOT call the tool once per skill. The free tier allows only five\nrequests per minute, and repeated calls will abort the run.\nAnalyse this job description and produce a JSON assessment:\n\n{{ $json.jd_text }}\n\nReturn ONLY valid JSON matching this schema:\n{\n  \"reasoning\": \"string\",\n  \"company\": \"string\",\n  \"role\": \"string\",\n  \"eligible\": true/false,\n  \"fit_score\": number (1-10),\n  \"confidence\": number (0.0-1.0),\n  \"missing_skills\": [\"string\"],\n  \"tailored_bullets\": [\"string — only verified claims\"],\n  \"needs_human_review\": true/false,\n  \"deadline\": \"string\"\n}",
+        "options": {
+          "systemMessage": "You are PlacementPilot Strategist. You have access to a tool called resume_evidence that searches the candidate's own résumé. You MUST use this tool before asserting any skill the candidate has. Never fabricate or assume — only state what the tool confirms."
+        },
+        "hasOutputParser": true
+      },
+      "id": "s2-agent",
+      "name": "PlacementPilot Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        2020,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3-flash-preview",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "s2-gem",
+      "name": "Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1900,
+        600
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "gqGI8lI7KfjmVlRY",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 30000
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "placementpilot-session"
+      },
+      "id": "s2-mem",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        2060,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "name": "resume_evidence",
+        "description": "Search the candidate's own résumé for evidence of a specific skill, project, or experience. Use this tool BEFORE claiming the candidate has any skill. Pass a short search query describing what to look for (e.g., 'Java programming experience' or 'machine learning projects'). Returns relevant excerpts from the résumé if found.",
+        "method": "POST",
+        "url": "http://flowise:3000/api/v1/prediction/a0767e4e-2e72-41e1-82bf-698f6341a28d",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"question\": \"{searchQuery}\"\n}",
+        "placeholderDefinitions": {
+          "values": [
+            {
+              "name": "searchQuery",
+              "description": "The skill, experience, or qualification to search for in the résumé"
+            }
+          ]
+        }
+      },
+      "id": "s2-tool",
+      "name": "resume_evidence",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        2220,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"reasoning\": \"Analysis of JD vs verified r\\u00e9sum\\u00e9 evidence\",\n  \"company\": \"Acme Corp\",\n  \"role\": \"Software Engineer\",\n  \"eligible\": true,\n  \"fit_score\": 8.0,\n  \"confidence\": 0.85,\n  \"missing_skills\": [\n    \"Kubernetes\"\n  ],\n  \"tailored_bullets\": [\n    \"Verified bullet 1\",\n    \"Verified bullet 2\",\n    \"Verified bullet 3\"\n  ],\n  \"needs_human_review\": false,\n  \"apply_email\": \"careers@acme.example\",\n  \"deadline\": \"15 Oct 2026\"\n}"
+      },
+      "id": "s2-par",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        2380,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "fit-score-check",
+              "leftValue": "={{ $json.output.fit_score }}",
+              "rightValue": 7,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "confidence-check",
+              "leftValue": "={{ $json.output.confidence }}",
+              "rightValue": 0.6,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "g-class",
+      "name": "Classify Fit",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2280,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "1194708960",
+        "message": "=PlacementPilot - {{ $('Loop Over JDs').item.json.position }} of {{ $('Loop Over JDs').item.json.total }}\n\n{{ $('Loop Over JDs').item.json.company }} - {{ $('Loop Over JDs').item.json.role }}\nFit {{ $('Loop Over JDs').item.json.fit_score }}/10 | confidence {{ $('Loop Over JDs').item.json.confidence }}\n{{ $('Loop Over JDs').item.json.verdict }}\n\nEligible: {{ $('Loop Over JDs').item.json.eligible }} | deadline {{ $('Loop Over JDs').item.json.deadline }}\nMissing: {{ $('Loop Over JDs').item.json.missing_text }}\n\nWhy: {{ $('Loop Over JDs').item.json.reasoning_short }}\n\nWould draft to: {{ $('Loop Over JDs').item.json.apply_email }}\n\nApprove to create a draft for this one. Nothing is ever sent.",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Draft this",
+            "disapproveLabel": "Skip"
+          }
+        },
+        "resource": "message"
+      },
+      "id": "g-tg",
+      "name": "Telegram - Approve This One",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2720,
+        240
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "LTsEewxUOdXzFHaT",
+          "name": "PlacementPilot Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "=Application: {{ $('Loop Over JDs').item.json.role }} at {{ $('Loop Over JDs').item.json.company }}",
+        "emailType": "text",
+        "message": "=Dear Hiring Team,\n\nI am writing to apply for the {{ $('Loop Over JDs').item.json.role }} position at {{ $('Loop Over JDs').item.json.company }}.\n\nRelevant highlights from my profile:\n{{ $('Loop Over JDs').item.json.tailored_bullets }}\n\nI am a final-year B.Tech student in Computer Science & Engineering (AI & Data Science) at MIT World Peace University, Pune, graduating in 2027 with a CGPA of 8.22.\n\nI would welcome the opportunity to discuss how I can contribute to your team.\n\nBest regards,\nRaj Modi\nlinkedin.com/in/rajmodi2004 | github.com/rajmodi262",
+        "options": {
+          "sendTo": "={{ $('Loop Over JDs').item.json.apply_email }}"
+        }
+      },
+      "id": "act-gm",
+      "name": "Create Gmail Draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3120,
+        120
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "kqtG5GNMjYjemrqS",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "jsonToBinary",
+        "options": {
+          "fileName": "approved-applications.jsonl",
+          "mimeType": "application/jsonl"
+        },
+        "sourceProperty": "={{ JSON.stringify({company: $('Loop Over JDs').item.json.company, role: $('Loop Over JDs').item.json.role, fit_score: $('Loop Over JDs').item.json.fit_score, confidence: $('Loop Over JDs').item.json.confidence, apply_email: $('Loop Over JDs').item.json.apply_email, approved_by_human: true, approved_at: $now.toISO()}) + '\n' }}"
+      },
+      "id": "act-conv",
+      "name": "Format as JSONL",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        3120,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "/out/approved-applications.jsonl",
+        "options": {
+          "append": true
+        }
+      },
+      "id": "act-write",
+      "name": "Write to File",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        3340,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Runs ONCE for all items: rank every assessed JD best-fit first, then emit\n// them as separate items again so the Telegram node asks about each in turn.\n//\n// Telegram's send-and-wait only supports Approve / Reject in this n8n version -\n// there is no multi-select form - so the shortlist becomes a short sequence of\n// yes/no decisions instead of one combined choice. The human still ends up\n// choosing any subset: one, several, all, or none.\nconst rows = [];\nfor (const item of $input.all()) {\n  const o = item.json.output || {};\n  rows.push({\n    company: o.company ?? 'unknown',\n    role: o.role ?? 'unknown',\n    fit_score: o.fit_score ?? 0,\n    confidence: o.confidence ?? 0,\n    eligible: o.eligible ?? false,\n    deadline: o.deadline ?? 'not specified',\n    apply_email: o.apply_email ?? 'not specified',\n    missing_skills: o.missing_skills ?? [],\n    tailored_bullets: o.tailored_bullets ?? [],\n    reasoning: o.reasoning ?? '',\n  });\n}\n\nrows.sort((a, b) => (b.fit_score || 0) - (a.fit_score || 0));\n\nconst total = rows.length;\nconst short = (s, n) => {\n  s = String(s || '');\n  return s.length > n ? s.slice(0, n).trimEnd() + '...' : s;\n};\n\nreturn rows.map((r, i) => ({\n  json: Object.assign({}, r, {\n    position: i + 1,\n    total: total,\n    verdict: (r.fit_score >= 7 && r.confidence >= 0.6)\n      ? 'RECOMMENDED'\n      : 'NOT recommended',\n    missing_text: (r.missing_skills || []).length\n      ? (r.missing_skills || []).join(', ')\n      : 'nothing material',\n    reasoning_short: short(r.reasoning, 320),\n  }),\n}));\n"
+      },
+      "id": "sel-collect",
+      "name": "Rank Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2300,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "a",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "g-appr2",
+      "name": "Drafted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2920,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sk",
+              "name": "status",
+              "value": "=SKIPPED by human: {{ $('Loop Over JDs').item.json.company }} - {{ $('Loop Over JDs').item.json.role }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "g-skip",
+      "name": "Skipped by Human",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3120,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "loop-1",
+      "name": "Loop Over JDs",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2500,
+        240
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "loop-next",
+      "name": "Next JD",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3180,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "1194708960",
+        "text": "=PlacementPilot - NOT PURSUED\n\n{{ $json.output.company }} - {{ $json.output.role }}\nTriage score {{ $json.output.triage_score }}/10   |   eligible: {{ $json.output.eligible }}\n\nWhy this one was skipped:\n{{ $json.output.screen_reason }}\n\nWhat the role asked for:\n{{ $json.output.key_skills }}\n\nDeadline: {{ $json.output.deadline }}\n\nNo draft was created, and no verification calls were spent on it.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "tg-info",
+      "name": "Telegram - Why Skipped",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2020,
+        620
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "LTsEewxUOdXzFHaT",
+          "name": "PlacementPilot Bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "JD Text": {
+      "main": [
+        [
+          {
+            "node": "Triage (1 call per JD)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Triage (1 call per JD)": {
+      "main": [
+        [
+          {
+            "node": "Worth Verifying?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Worth Verifying?": {
+      "main": [
+        [
+          {
+            "node": "Re-attach JD",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram - Why Skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Re-attach JD": {
+      "main": [
+        [
+          {
+            "node": "PlacementPilot Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PlacementPilot Agent": {
+      "main": [
+        [
+          {
+            "node": "Classify Fit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Fit": {
+      "main": [
+        [
+          {
+            "node": "Rank Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rank Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format as JSONL": {
+      "main": [
+        [
+          {
+            "node": "Write to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini (triage)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Triage (1 call per JD)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Triage Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Triage (1 call per JD)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "PlacementPilot Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "PlacementPilot Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "resume_evidence": {
+      "ai_tool": [
+        [
+          {
+            "node": "PlacementPilot Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "PlacementPilot Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rank Results": {
+      "main": [
+        [
+          {
+            "node": "Loop Over JDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram - Approve This One": {
+      "main": [
+        [
+          {
+            "node": "Drafted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Drafted?": {
+      "main": [
+        [
+          {
+            "node": "Create Gmail Draft",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Format as JSONL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skipped by Human",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual - sample JD": {
+      "main": [
+        [
+          {
+            "node": "Sample JDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample JDs": {
+      "main": [
+        [
+          {
+            "node": "JD Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over JDs": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Telegram - Approve This One",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Gmail Draft": {
+      "main": [
+        [
+          {
+            "node": "Next JD",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skipped by Human": {
+      "main": [
+        [
+          {
+            "node": "Next JD",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write to File": {
+      "main": [
+        []
+      ]
+    },
+    "Next JD": {
+      "main": [
+        [
+          {
+            "node": "Loop Over JDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram - Why Skipped": {
+      "main": [
+        [
+          {
+            "node": "Screened Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

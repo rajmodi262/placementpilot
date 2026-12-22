@@ -1,0 +1,37 @@
+[SYNTHETIC JOB DESCRIPTION — invented for testing purposes only]
+
+Company: BrightPath EdTech
+Position: Full Stack Developer
+Location: Hyderabad, India
+Type: Full-time | Remote-friendly
+Batch: 2027 graduates
+
+About BrightPath:
+BrightPath EdTech builds an adaptive learning platform used by 500+ schools across India. Our stack serves 2M+ students and teachers with personalized content recommendations and real-time assessment analytics.
+
+Role Description:
+We're looking for a full stack developer to own features end-to-end — from designing React components to building Node.js APIs to writing database queries. You'll ship code to production in your first week.
+
+Requirements:
+- B.Tech/B.E. in CS, IT, or related field (2027 batch)
+- CGPA: 6.5 or above
+- Strong JavaScript/TypeScript skills
+- Experience with React.js (hooks, context, component lifecycle)
+- Experience with Node.js and Express.js
+- Working knowledge of MongoDB or PostgreSQL
+- Understanding of RESTful API design
+- Comfortable with Git and CI/CD basics (GitHub Actions or similar)
+
+Nice to Have:
+- Experience with Next.js or similar SSR frameworks
+- Familiarity with Redis for caching
+- Knowledge of WebSocket for real-time features
+- Experience with Figma-to-code workflows
+- Contributions to open-source or personal projects on GitHub
+
+Compensation: ₹10–15 LPA
+Benefits: Remote work, learning budget, conference sponsorship
+
+Application Deadline: Not specified (rolling applications)
+Apply by email: careers@brightpath.example
+

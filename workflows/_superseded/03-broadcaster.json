@@ -1,0 +1,370 @@
+{
+  "_comment": [
+    "PlacementPilot — 03-broadcaster.json",
+    "Telegram 'send and wait for approval' → on approve: Google Sheets + Gmail Draft.",
+    "Includes a file-write fallback branch for when Google OAuth is skipped.",
+    "",
+    "CREDENTIALS NEEDED (create in n8n UI before executing):",
+    "  1. Telegram API — name it 'PlacementPilot Bot', paste your bot token",
+    "  2. Google Sheets OAuth2 (optional) — for logging to Sheets",
+    "  3. Gmail OAuth2 (optional) — for creating drafts",
+    "",
+    "SETUP REQUIRED:",
+    "  1. Telegram chat ID is already set to 1194708960 — change only if you switch accounts",
+    "  2. Replace YOUR_SHEET_ID with your Google Sheet ID (optional)",
+    "  3. Create Google OAuth credentials in Google Cloud Console (optional)"
+  ],
+  "name": "03-broadcaster-agent",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "broad-trigger-001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        180,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "test-company",
+              "name": "company",
+              "value": "InfoSpark Technologies",
+              "type": "string"
+            },
+            {
+              "id": "test-role",
+              "name": "role",
+              "value": "SDE-1",
+              "type": "string"
+            },
+            {
+              "id": "test-score",
+              "name": "fit_score",
+              "value": "8.5",
+              "type": "number"
+            },
+            {
+              "id": "test-confidence",
+              "name": "confidence",
+              "value": "0.88",
+              "type": "number"
+            },
+            {
+              "id": "test-bullets",
+              "name": "tailored_bullets",
+              "value": "- Built REST APIs using Java in academic projects\n- Designed SQL schemas for a library management system\n- Docker basics through self-hosted deployments",
+              "type": "string"
+            },
+            {
+              "id": "test-missing",
+              "name": "missing_skills",
+              "value": "Spring Boot, AWS",
+              "type": "string"
+            },
+            {
+              "id": "test-deadline",
+              "name": "deadline",
+              "value": "15 October 2026",
+              "type": "string"
+            },
+            {
+              "id": "test-email",
+              "name": "apply_email",
+              "value": "careers@infospark.example",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "broad-set-001",
+      "name": "Test Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        400,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "1194708960",
+        "message": "PlacementPilot — New Match\n\nCompany: {{ $json.company }}\nRole: {{ $json.role }}\nFit Score: {{ $json.fit_score }}/10\nConfidence: {{ $json.confidence }}\nDeadline: {{ $json.deadline }}\n\nMissing skills: {{ $json.missing_skills }}\n\nWILL DRAFT TO: {{ $json.apply_email }}\n\nApprove to create the draft. Nothing is sent.",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "single",
+            "approveLabel": "✅ Approve",
+            "disapproveLabel": "❌ Reject"
+          }
+        },
+        "resource": "message"
+      },
+      "id": "broad-telegram-001",
+      "name": "Telegram Approval",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        640,
+        340
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "PlacementPilot Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "approval-check",
+              "leftValue": "={{ $json.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "broad-if-001",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "company": "={{ $json.company }}",
+            "role": "={{ $json.role }}",
+            "fit_score": "={{ $json.fit_score }}",
+            "confidence": "={{ $json.confidence }}",
+            "missing_skills": "={{ $json.missing_skills }}",
+            "deadline": "={{ $json.deadline }}",
+            "status": "approved",
+            "timestamp": "={{ $now.toISO() }}"
+          }
+        }
+      },
+      "id": "broad-sheets-001",
+      "name": "Log to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        200
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "sendTo": "={{ $('Test Data').item.json.apply_email }}",
+        "subject": "=Application: {{ $('Test Data').item.json.role }} at {{ $('Test Data').item.json.company }}",
+        "message": "=Dear Hiring Team,\n\nI am writing to apply for the {{ $('Test Data').item.json.role }} position at {{ $('Test Data').item.json.company }}.\n\nRelevant highlights from my profile:\n{{ $('Test Data').item.json.tailored_bullets }}\n\nI am a final-year B.Tech student in Computer Science & Engineering (AI & Data Science) at MIT World Peace University, Pune, graduating in 2027 with a CGPA of 8.22.\n\nI would welcome the opportunity to discuss how I can contribute to your team.\n\nBest regards,\nRaj Modi\nMIT World Peace University, Pune\nlinkedin.com/in/rajmodi2004 | github.com/rajmodi262\n",
+        "options": {},
+        "resource": "draft"
+      },
+      "id": "broad-gmail-001",
+      "name": "Create Gmail Draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1360,
+        200
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail OAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "jsonToBinary",
+        "options": {
+          "fileName": "approved-applications.jsonl",
+          "mimeType": "application/jsonl"
+        },
+        "sourceProperty": "={{ JSON.stringify({ company: $json.company, role: $json.role, fit_score: $json.fit_score, confidence: $json.confidence, missing_skills: $json.missing_skills, deadline: $json.deadline, approved_at: $now.toISO() }) + '\\n' }}"
+      },
+      "id": "broad-convert-001",
+      "name": "Format as JSONL",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "fileName": "/home/node/.n8n/approved-applications.jsonl",
+        "options": {}
+      },
+      "id": "broad-write-001",
+      "name": "Write to File (Fallback)",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "rejected-status",
+              "name": "status",
+              "value": "REJECTED by user via Telegram. No action taken.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "broad-rejected-001",
+      "name": "User Rejected",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        600
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Test Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test Data": {
+      "main": [
+        [
+          {
+            "node": "Telegram Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Approval": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Log to Google Sheets",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Format as JSONL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "User Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Create Gmail Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format as JSONL": {
+      "main": [
+        [
+          {
+            "node": "Write to File (Fallback)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "PlacementPilot"
+    }
+  ],
+  "triggerCount": 1,
+  "pinData": {}
+}

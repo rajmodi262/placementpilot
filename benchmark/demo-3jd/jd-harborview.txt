@@ -1,0 +1,33 @@
+[SYNTHETIC JOB DESCRIPTION - invented for a university project. Not a real vacancy.]
+
+Company: Harborview Systems
+Position: Backend Engineer (Python)
+Location: Pune, India
+Type: Full-time | Hybrid
+Batch: 2027 graduates
+
+Role Description:
+Join the core services team building and maintaining the REST APIs behind our claims engine. You will own one service end to end within your first six months, including its tests and deployment.
+
+Requirements:
+- B.Tech/B.E./MCA in Computer Science, IT or a related branch (2027 batch)
+- CGPA: 7.0 or above
+- Strong Python
+- FastAPI, Django or Flask
+- PostgreSQL or another relational database, with real SQL
+- REST API design and versioning
+- Docker for local development and deployment
+- Git-based collaborative workflow
+- Writing automated tests (pytest or equivalent)
+
+Nice to Have:
+- Redis or another cache
+- CI/CD pipelines, especially GitHub Actions
+- Linux command-line comfort
+- Exposure to monitoring (Prometheus, Grafana)
+
+Compensation: Rs 10-15 LPA
+Benefits: Health insurance, learning budget, hybrid allowance
+
+Application Deadline: 30 September 2027
+Apply by email: careers@harborview.example

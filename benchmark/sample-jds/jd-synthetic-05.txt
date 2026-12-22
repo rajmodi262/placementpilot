@@ -1,0 +1,36 @@
+[SYNTHETIC JOB DESCRIPTION — invented for testing purposes only]
+
+Company: Meridian Robotics
+Position: Embedded Systems Engineer — Campus Hire
+Location: Chennai, India
+Type: Full-time | On-site (R&D lab)
+Batch: 2027 graduates
+
+About Meridian:
+Meridian Robotics designs autonomous mobile robots (AMRs) for warehouse logistics. Our robots navigate complex environments using LiDAR, computer vision, and custom SLAM algorithms. We've deployed 300+ units across 15 fulfillment centers.
+
+Role Description:
+Work with our firmware team to develop and optimize control software for our AMR fleet. You'll write C/C++ code that runs on ARM Cortex-M microcontrollers, interface with sensors and actuators, and help debug real-time systems in a lab environment.
+
+Requirements:
+- B.Tech/B.E. in ECE, EEE, CSE, or Mechatronics (2027 batch)
+- CGPA: 8.0 or above
+- Strong C/C++ programming (not just competitive programming — systems-level)
+- Understanding of RTOS concepts (FreeRTOS, Zephyr, or similar)
+- Familiarity with communication protocols: I2C, SPI, UART, CAN
+- Experience with microcontroller development (STM32, ESP32, or Arduino at minimum)
+- Basic knowledge of control systems (PID, state machines)
+
+Nice to Have:
+- Experience with ROS/ROS2
+- Familiarity with sensor fusion or Kalman filtering
+- PCB design experience (KiCad, Altium)
+- Python scripting for test automation
+- Participation in robotics competitions (Robocon, etc.)
+
+Compensation: ₹12–18 LPA
+Benefits: Lab access, conference travel, patent bonuses
+
+Application Deadline: 1 December 2026
+Apply by email: careers@meridianrobotics.example
+

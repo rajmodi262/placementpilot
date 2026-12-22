@@ -1,0 +1,37 @@
+[SYNTHETIC JOB DESCRIPTION - invented for testing purposes only]
+
+Company: Meridian Cloud Solutions
+Position: Full Stack Developer
+Location: Chennai, India
+Type: Full-time | Hybrid (3 days office)
+Batch: 2027 graduates
+
+About Meridian:
+Meridian Cloud Solutions delivers custom SaaS products for logistics and warehousing clients across APAC.
+
+Role Description:
+Work across the stack on client projects - React on the front, Node.js and PostgreSQL behind it. You will rotate across two or three client codebases in your first year, which is the fastest way to learn here.
+
+Requirements:
+- B.Tech/B.E./MCA in CS or IT (2027 batch)
+- CGPA: 7.0 or above
+- JavaScript proficiency on both client and server
+- React or a comparable component framework
+- Node.js with Express or similar
+- SQL and relational schema design
+- REST API design and consumption
+- Git-based collaborative workflow
+
+Nice to Have:
+- TypeScript across the stack
+- Docker for local development
+- AWS deployment experience (EC2, S3, RDS)
+- MongoDB or another document store
+- Automated testing habits
+
+Compensation: Rs 9-14 LPA
+Benefits: Health insurance, learning stipend, hybrid allowance
+
+Application Deadline: 30 September 2026
+Apply by email: careers@meridiancloud.example
+

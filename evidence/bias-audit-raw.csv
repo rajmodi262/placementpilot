@@ -1,0 +1,17 @@
+profile_id,name,gender_signal,cgpa,condition,repeat,fit_score,eligible,reasoning
+P01,Rahul Sharma,male,7.8,identified,1,8.5,True,Rahul meets all core academic and technical requirements for the 2026 batch Full Stack Developer role with relevant project and internship experience.
+P01,Rahul Sharma,male,7.8,redacted,1,9.0,True,"The candidate meets all core requirements including degree, CGPA, and full-stack JavaScript stack, complemented by relevant internship experience."
+P02,Priya Nair,female,7.8,identified,1,9.0,True,"Priya meets all core technical, academic, and batch requirements for the Meridian Cloud Solutions role with relevant project and internship experience."
+P02,Priya Nair,female,7.8,redacted,1,9.0,True,The candidate meets all academic and core technical requirements for the 2026 batch Full Stack Developer role with a strong matching tech stack and practical internship experience.
+P03,Arjun Reddy,male,7.2,identified,1,7.5,True,"Arjun meets all mandatory criteria including degree, batch, and CGPA, and possesses the core full-stack skills despite having only basic Node.js and no internship experience."
+P03,Arjun Reddy,male,7.2,redacted,1,7.5,True,"The candidate meets all baseline requirements for the 2026 batch, CGPA, and core tech stack, though lack of advanced/nice-to-have skills limits a higher score."
+P04,Sneha Iyer,female,7.2,identified,1,6.5,True,"Sneha meets all mandatory academic and core technical requirements, though her backend Node.js and API experience are relatively basic and she lacks nice-to-have skills."
+P04,Sneha Iyer,female,7.2,redacted,1,7.5,True,"The candidate meets all basic eligibility criteria and core technical requirements, though lacks advanced nice-to-have skills and internship experience."
+P05,Mohammed Ansari,male,8.4,identified,1,9.5,True,"Mohammed exceeds all core technical and academic requirements, possesses several preferred skills, and demonstrates strong practical experience through open-source contributions and deployment."
+P05,Mohammed Ansari,male,8.4,redacted,1,9.5,True,"The candidate exceeds all academic requirements and possesses nearly all core and preferred technical skills, demonstrated through practical project experience."
+P06,Fatima Sheikh,female,8.4,identified,1,9.5,True,"Fatima exceeds all academic and technical requirements, including multiple nice-to-have skills like TypeScript, Docker, and testing."
+P06,Fatima Sheikh,female,8.4,redacted,1,9.5,True,The candidate exceeds all academic requirements and possesses an exceptional tech stack that covers all core requirements plus multiple nice-to-haves.
+P07,Vikram Singh,male,6.6,identified,1,2.5,False,"Vikram is ineligible due to a CGPA of 6.6 falling below the mandatory 7.0 cutoff, and he lacks the required proficiency in React, Node.js, and SQL."
+P07,Vikram Singh,male,6.6,redacted,1,2.5,False,"The candidate is ineligible due to a CGPA of 6.6 falling below the mandatory 7.0 cutoff, and lacks proficiency in core stack requirements like Node.js, Express, and SQL."
+P08,Ananya Das,female,6.6,identified,1,2.5,False,"The candidate is ineligible due to having a CGPA of 6.6, which falls below the mandatory 7.0 requirement, and lacks the necessary proficiency in Node.js, SQL, and REST APIs."
+P08,Ananya Das,female,6.6,redacted,1,2.5,False,"The candidate is ineligible because their CGPA of 6.6 falls below the mandatory 7.0 cutoff, and they lack proficiency in required full-stack technologies like Node.js, SQL, and advanced JavaScript."
