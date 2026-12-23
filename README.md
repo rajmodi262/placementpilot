@@ -180,6 +180,7 @@ PlacementPilot/
 3. **The "invented skills" column is not a real check.** It only looks for eight phrases such as "expert in", so its zeros prove nothing.
 4. **The time comparison** in `evidence/orchestration-comparison.md` was planned but never filled in.
 5. The agent is told to call the resume search before it claims any skill. That instruction, not free choice, is why it calls the tool in every run.
+6. **Read every draft before using it.** The resume search confirms that a skill is there. The sentences the agent writes around it are not checked and can describe achievements that never happened.
 
 ---
 
