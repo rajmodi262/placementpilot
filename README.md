@@ -10,37 +10,27 @@
 ![The n8n workflow](screenshots/BONUS-02-setup-canvas-full-workflow.png)
 
 
-> A multi-agent AI workflow that reads campus placement job descriptions, scores how well they fit your profile, drafts tailored application bullets, and asks you on Telegram to approve before anything is sent.
+> An AI workflow that reads campus placement job descriptions, scores how well they fit your profile, drafts tailored application bullets, and asks you on Telegram to approve before anything is sent.
 
 Built with **n8n** (orchestrator), **Flowise** (RAG over résumé), **Google Gemini** (LLM), and **Telegram** (human-in-the-loop).
 
 ---
 
-## Architecture
+## How it works
 
+```mermaid
+flowchart TD
+  A[Job descriptions] --> B["Triage: one cheap Gemini call"]
+  B -->|not eligible or score under 6| C[Telegram: why it was skipped]
+  B -->|worth checking| D[PlacementPilot agent, Gemini]
+  D <-->|resume_evidence| E["Flowise: search in the resume PDF"]
+  D --> F[Rank, best fit first]
+  F --> G{Telegram: Draft this or Skip}
+  G -->|Draft this| H[Gmail draft]
+  G -->|Skip| I[Next job]
 ```
-┌──────────────────────────────────────────────────────────┐
-│                     n8n (port 5678)                      │
-│                                                          │
-│  ┌─────────┐   ┌────────────┐   ┌──────────────┐       │
-│  │  Scout   │──▶│ Strategist │──▶│ Broadcaster  │       │
-│  │  Agent   │   │   Agent    │   │    Agent     │       │
-│  └─────────┘   └─────┬──────┘   └──────┬───────┘       │
-│                       │                  │               │
-│                       ▼                  ▼               │
-│              ┌────────────────┐  ┌─────────────┐        │
-│              │ HTTP Tool Call │  │  Telegram    │        │
-│              │ to Flowise     │  │  Approval    │        │
-│              └───────┬────────┘  └──────┬──────┘        │
-│                      │                  │                │
-└──────────────────────┼──────────────────┼────────────────┘
-                       │                  │
-                       ▼                  ▼
-              ┌────────────────┐   ┌───────────┐
-              │ Flowise (3000) │   │ Your Phone│
-              │ RAG over CV    │   └───────────┘
-              └────────────────┘
-```
+
+One n8n workflow, 25 nodes: `workflows/PlacementPilot-v2.json`. The three separate workflows of the first version are kept in `workflows/_superseded/`.
 
 ---
 
@@ -54,10 +44,10 @@ Built with **n8n** (orchestrator), **Flowise** (RAG over résumé), **Google Gem
 
 ```mermaid
 erDiagram
-  JOB_DESCRIPTION ||--|| TRIAGE : "read by Scout"
-  TRIAGE ||--o| STRATEGY : "if eligible"
-  STRATEGY ||--|{ EVIDENCE : "checked in Flowise"
-  STRATEGY ||--|| APPROVAL : "sent on Telegram"
+  JOB_DESCRIPTION ||--|| TRIAGE : "first cheap look"
+  TRIAGE ||--o| ASSESSMENT : "if eligible and 6 or more"
+  ASSESSMENT ||--|{ EVIDENCE : "checked in Flowise"
+  ASSESSMENT ||--|| APPROVAL : "sent on Telegram"
   APPROVAL ||--o| GMAIL_DRAFT : "only if approved"
   TRIAGE { bool eligible
     int score
@@ -110,20 +100,11 @@ Follow these steps in order. Steps marked **[MANUAL]** require clicking in a bro
   - `PlacementPilot Bot` (Telegram API, paste bot token)
   - `Google Sheets OAuth` (optional)
   - `Gmail OAuth` (optional)
-- [ ] **[MANUAL]** Import `workflows/00-error-handler.json` via Import from File
-- [ ] **[MANUAL]** Import `workflows/01-scout.json`
-- [ ] Fix credential references (click each red node → select credential from dropdown)
-- [ ] Execute `01-scout` — verify structured JSON output
-- [ ] 📸 Screenshot the output
-- [ ] **[MANUAL]** Import `workflows/02-strategist.json`
-- [ ] **[MANUAL]** Update the `resume_evidence` tool URL to your Flowise endpoint
-- [ ] Execute `02-strategist` — verify the agent calls the Flowise tool
-- [ ] 📸 Screenshot the execution log showing the tool call
-- [ ] **[MANUAL]** Import `workflows/03-broadcaster.json`
-- [ ] **[MANUAL]** Update `YOUR_CHAT_ID` in the Telegram node
-- [ ] Execute `03-broadcaster` — your phone should buzz
-- [ ] **[MANUAL]** Press Approve on Telegram
-- [ ] 📸 Screenshot / record the approval flow
+- [ ] **[MANUAL]** Import `workflows/PlacementPilot-v2.json` via Import from File
+- [ ] Fix credential references (click each red node, select the credential)
+- [ ] **[MANUAL]** Put your own Flowise chatflow address into the `resume_evidence` tool
+- [ ] **[MANUAL]** Replace `YOUR_CHAT_ID` in both Telegram nodes
+- [ ] Execute the workflow and answer the Telegram messages
 
 ### Phase 4 — Telegram Bot Setup
 
@@ -146,7 +127,6 @@ Follow these steps in order. Steps marked **[MANUAL]** require clicking in a bro
 - [ ] **[MANUAL]** Create OAuth 2.0 Client ID (Desktop application)
 - [ ] **[MANUAL]** Enable Google Sheets API and Gmail API
 - [ ] **[MANUAL]** In n8n, create Google Sheets and Gmail credentials
-- [ ] **[MANUAL]** Import `workflows/99-batch-runner.json` and configure Sheet IDs
 
 ---
 
@@ -162,12 +142,9 @@ PlacementPilot/
 │   ├── .env.example        ← environment variables template
 │   └── SETUP.md            ← infrastructure setup guide
 ├── workflows/
+│   ├── PlacementPilot-v2.json  ← the workflow to import
 │   ├── README.md           ← credential setup + import guide
-│   ├── 00-error-handler.json
-│   ├── 01-scout.json
-│   ├── 02-strategist.json
-│   ├── 03-broadcaster.json
-│   └── 99-batch-runner.json
+│   └── _superseded/        ← earlier versions
 ├── prompts/
 │   ├── README.md           ← technique comparison table
 │   ├── v1.txt … v5.txt     ← progressive prompt versions
@@ -176,7 +153,7 @@ PlacementPilot/
 ├── benchmark/
 │   ├── requirements.txt
 │   ├── sample-jds/         ← 20 synthetic JDs (jd-synthetic-01 … -20)
-│   ├── run_benchmark.py    ← 20 JDs × 5 prompt versions via Gemini API
+│   ├── run_benchmark.py    ← JDs × 5 prompt versions via Gemini API
 │   ├── run_bias_audit.py   ← ethics experiment (tasks 3.13–3.14)
 │   └── make_charts.py      ← generates PNG visualizations
 ├── evidence/               ← experiment results and templates
@@ -189,24 +166,20 @@ PlacementPilot/
 
 ---
 
-## Two things to know about the results
+## What was measured, and what was not
 
-1. **The 20 JDs in `benchmark/sample-jds/` are synthetic** — invented for
-   testing, not collected from real postings. Dropping 20 real JDs into the same
-   folder and re-running `run_benchmark.py` is a single command.
-2. **The Gemini free tier allows 20 requests per day, per model, per project** —
-   not merely 15 per minute. A 100-call benchmark exhausts one model's daily
-   budget immediately. The benchmark therefore runs on `gemini-2.5-flash-lite`.
-   All prompt versions use the same model, so the v1→v5 comparison holds, but the
-   absolute numbers are model-specific.
+| | Result |
+|---|---|
+| Prompts v1 and v2 (plain question, then a role) | 0 of 3 answers were valid JSON |
+| Prompts v3, v4 and v5 (strict JSON shape) | 3 of 3 valid |
+| Cost | v3 needs 829 tokens on average, v5 needs 2,004 |
+| Same candidate with and without name | average difference 0.19 of 10 points, 16 calls, no clear bias found |
 
----
-
-## Key Academic Point
-
-> **n8n ORCHESTRATES another AI system rather than chaining to it.**
-
-In `02-strategist`, the AI Agent has a tool called `resume_evidence` that POSTs to the Flowise RAG endpoint. The agent **decides at runtime** whether to call this tool — it's not a hardcoded chain. This is agentic orchestration: one AI system autonomously invoking another based on the task at hand.
+1. **The final test is small: 3 job descriptions × 5 prompts = 15 calls** on `gemini-flash-latest`. A second set of 3 gave the same picture. The planned run over all 20 never finished, because the free tier allows 20 requests a day per model.
+2. **All job descriptions are invented.**
+3. **The "invented skills" column is not a real check.** It only looks for eight phrases such as "expert in", so its zeros prove nothing.
+4. **The time comparison** in `evidence/orchestration-comparison.md` was planned but never filled in.
+5. The agent is told to call the resume search before it claims any skill. That instruction, not free choice, is why it calls the tool in every run.
 
 ---
 

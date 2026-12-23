@@ -10,7 +10,7 @@
     "  3. Gmail OAuth2 (optional) — for creating drafts",
     "",
     "SETUP REQUIRED:",
-    "  1. Telegram chat ID is already set to 1194708960 — change only if you switch accounts",
+    "  1. Telegram chat ID is already set to YOUR_CHAT_ID — change only if you switch accounts",
     "  2. Replace YOUR_SHEET_ID with your Google Sheet ID (optional)",
     "  3. Create Google OAuth credentials in Google Cloud Console (optional)"
   ],
@@ -95,7 +95,7 @@
     {
       "parameters": {
         "operation": "sendAndWait",
-        "chatId": "1194708960",
+        "chatId": "YOUR_CHAT_ID",
         "message": "PlacementPilot — New Match\n\nCompany: {{ $json.company }}\nRole: {{ $json.role }}\nFit Score: {{ $json.fit_score }}/10\nConfidence: {{ $json.confidence }}\nDeadline: {{ $json.deadline }}\n\nMissing skills: {{ $json.missing_skills }}\n\nWILL DRAFT TO: {{ $json.apply_email }}\n\nApprove to create the draft. Nothing is sent.",
         "approvalOptions": {
           "values": {

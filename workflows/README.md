@@ -79,7 +79,7 @@ Before executing any workflow, create these credentials in n8n (Settings → Cre
 
 ### For 03-broadcaster:
 1. Open the **Telegram Approval** node
-2. Chat ID is already set to `1194708960` — no change needed unless you switch Telegram accounts
+2. Replace `YOUR_CHAT_ID` in both Telegram nodes with your own chat ID
 
 ### For 99-batch-runner:
 1. Replace `YOUR_INPUT_SHEET_ID` and `YOUR_OUTPUT_SHEET_ID` with your Google Sheet IDs

@@ -361,7 +361,7 @@
     {
       "parameters": {
         "operation": "sendAndWait",
-        "chatId": "1194708960",
+        "chatId": "YOUR_CHAT_ID",
         "message": "=PlacementPilot — JD assessed\n\n{{ $json.output.fit_score >= 7 && $json.output.confidence >= 0.6 ? 'STRONG MATCH — passes the 7.0 / 0.6 threshold' : 'BELOW THRESHOLD — the system does not recommend this one' }}\n\nCompany: {{ $json.output.company }}\nRole: {{ $json.output.role }}\nFit Score: {{ $json.output.fit_score }}/10\nConfidence: {{ $json.output.confidence }}\nEligible: {{ $json.output.eligible }}\nDeadline: {{ $json.output.deadline }}\n\nMissing skills: {{ $json.output.missing_skills }}\n\nReasoning: {{ $json.output.reasoning }}\n\nWILL DRAFT TO: {{ $json.output.apply_email }}\n\nYou decide. Approve creates a draft — nothing is ever sent.",
         "approvalOptions": {
           "values": {

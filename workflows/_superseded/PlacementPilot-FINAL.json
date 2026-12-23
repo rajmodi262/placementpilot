@@ -596,7 +596,7 @@
     {
       "parameters": {
         "operation": "sendAndWait",
-        "chatId": "1194708960",
+        "chatId": "YOUR_CHAT_ID",
         "message": "=PlacementPilot - {{ $json.position }} of {{ $json.total }}\n\n{{ $json.company }} - {{ $json.role }}\nFit {{ $json.fit_score }}/10 | confidence {{ $json.confidence }}\n{{ $json.verdict }}\n\nEligible: {{ $json.eligible }} | deadline {{ $json.deadline }}\nMissing: {{ $json.missing_text }}\n\nWhy: {{ $json.reasoning_short }}\n\nWould draft to: {{ $json.apply_email }}\n\nApprove to create a draft for this one. Nothing is ever sent.",
         "approvalOptions": {
           "values": {

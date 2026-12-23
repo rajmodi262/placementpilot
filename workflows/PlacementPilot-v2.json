@@ -371,7 +371,7 @@
     {
       "parameters": {
         "operation": "sendAndWait",
-        "chatId": "1194708960",
+        "chatId": "YOUR_CHAT_ID",
         "message": "=PlacementPilot - {{ $('Loop Over JDs').item.json.position }} of {{ $('Loop Over JDs').item.json.total }}\n\n{{ $('Loop Over JDs').item.json.company }} - {{ $('Loop Over JDs').item.json.role }}\nFit {{ $('Loop Over JDs').item.json.fit_score }}/10 | confidence {{ $('Loop Over JDs').item.json.confidence }}\n{{ $('Loop Over JDs').item.json.verdict }}\n\nEligible: {{ $('Loop Over JDs').item.json.eligible }} | deadline {{ $('Loop Over JDs').item.json.deadline }}\nMissing: {{ $('Loop Over JDs').item.json.missing_text }}\n\nWhy: {{ $('Loop Over JDs').item.json.reasoning_short }}\n\nWould draft to: {{ $('Loop Over JDs').item.json.apply_email }}\n\nApprove to create a draft for this one. Nothing is ever sent.",
         "approvalOptions": {
           "values": {
@@ -554,7 +554,7 @@
     },
     {
       "parameters": {
-        "chatId": "1194708960",
+        "chatId": "YOUR_CHAT_ID",
         "text": "=PlacementPilot - NOT PURSUED\n\n{{ $json.output.company }} - {{ $json.output.role }}\nTriage score {{ $json.output.triage_score }}/10   |   eligible: {{ $json.output.eligible }}\n\nWhy this one was skipped:\n{{ $json.output.screen_reason }}\n\nWhat the role asked for:\n{{ $json.output.key_skills }}\n\nDeadline: {{ $json.output.deadline }}\n\nNo draft was created, and no verification calls were spent on it.",
         "additionalFields": {
           "appendAttribution": false
